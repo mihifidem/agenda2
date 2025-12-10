@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}Categorías - Agenda Project{% endblock %}
+
+{% block content %}
+<div class="categories-container">
+    <div class="page-header">
+        <h2>Categorías</h2>
+        <a href="{% url 'tasks:category_create' %}" class="btn btn-primary">+ Nueva Categoría</a>
+    </div>
+
+    {% if categories %}
+        <div class="categories-grid">
+            {% for category in categories %}
+                <div class="category-card" style="border-left: 4px solid {{ category.color }};">
+                    <div class="category-header">
+                        <h3>{{ category.name }}</h3>
+                        <span class="category-code" style="background-color: {{ category.color }};">{{ category.short_code }}</span>
+                    </div>
+                    {% if category.description %}
+                        <p class="category-description">{{ category.description }}</p>
+                    {% endif %}
+                    <div class="category-stats">
+                        <span>{{ category.tasks.count }} tarea{{ category.tasks.count|pluralize }}</span>
+                    </div>
+                    <div class="category-actions">
+                        <a href="{% url 'tasks:category_update' category.pk %}" class="btn btn-sm btn-secondary">Editar</a>
+                        <a href="{% url 'tasks:category_delete' category.pk %}" class="btn btn-sm btn-danger">Eliminar</a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <p>No hay categorías creadas.</p>
+            <a href="{% url 'tasks:category_create' %}" class="btn btn-primary">Crear Primera Categoría</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

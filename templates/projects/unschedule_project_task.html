@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+
+{% block title %}Desprogramar Tarea{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="form-container">
+        <div class="categories-container">
+            <div class="page-header">
+                <h2>Desprogramar Tarea del Calendario</h2>
+            </div>
+
+            <div class="delete-warning">
+                <h3>⚠️ ¿Estás seguro?</h3>
+                <p>Estás a punto de desprogramar la tarea:</p>
+                <p class="warning-text">"{{ project_task.title }}"</p>
+                <p>Del proyecto: <strong>{{ project.name }}</strong></p>
+                <p>Esta acción eliminará la tarea del calendario pero la mantendrá en el proyecto.</p>
+            </div>
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-danger">Sí, desprogramar</button>
+                    <a href="{% url 'tasks:project_detail' project.pk %}" class="btn btn-secondary">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

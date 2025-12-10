@@ -1,0 +1,319 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - Contactos - Agenda Project{% endblock %}
+
+{% block content %}
+<style>
+    .form-view {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+    
+    .form-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 30px;
+        margin-bottom: 30px;
+        color: white;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        text-align: center;
+    }
+    
+    .form-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin: 0;
+    }
+    
+    .form-container {
+        background: white;
+        border-radius: 20px;
+        padding: 40px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    }
+    
+    .form-group {
+        margin-bottom: 25px;
+    }
+    
+    .form-label {
+        display: block;
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 8px;
+        font-size: 1rem;
+    }
+    
+    .form-label .required {
+        color: #ef4444;
+    }
+    
+    .form-control {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #e5e7eb;
+        border-radius: 10px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        box-sizing: border-box;
+    }
+    
+    .form-control:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    
+    .form-control.error {
+        border-color: #ef4444;
+    }
+    
+    textarea.form-control {
+        resize: vertical;
+        min-height: 100px;
+    }
+    
+    .error-message {
+        color: #ef4444;
+        font-size: 0.85rem;
+        margin-top: 5px;
+        display: block;
+    }
+    
+    .help-text {
+        color: #6b7280;
+        font-size: 0.85rem;
+        margin-top: 5px;
+        display: block;
+    }
+    
+    .avatar-preview {
+        margin-top: 15px;
+        text-align: center;
+    }
+    
+    .avatar-preview img {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 4px solid #e5e7eb;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    .form-actions {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        margin-top: 30px;
+        padding-top: 30px;
+        border-top: 2px solid #f3f4f6;
+    }
+    
+    .btn {
+        padding: 15px 40px;
+        border-radius: 25px;
+        font-weight: 600;
+        font-size: 1rem;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+    }
+    
+    .btn-secondary {
+        background: linear-gradient(135deg, #6b7280, #4b5563);
+        color: white;
+    }
+    
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+    }
+    
+    .alert {
+        padding: 15px 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+    }
+    
+    .alert-error {
+        background: #fee2e2;
+        color: #dc2626;
+        border-left: 4px solid #ef4444;
+    }
+    
+    .category-options {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+    }
+    
+    .category-option {
+        display: flex;
+        align-items: center;
+        padding: 10px;
+        background: #f9fafb;
+        border: 2px solid #e5e7eb;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    
+    .category-option:hover {
+        background: #f3f4f6;
+        border-color: #667eea;
+    }
+    
+    .category-option input[type="radio"] {
+        margin-right: 10px;
+    }
+</style>
+
+<div class="form-view">
+    <div class="form-header">
+        <h1 class="form-title">{{ title }}</h1>
+    </div>
+
+    {% if form.errors %}
+        <div class="alert alert-error">
+            <strong>⚠️ Error en el formulario:</strong>
+            <ul style="margin: 10px 0 0 20px;">
+                {% for field, errors in form.errors.items %}
+                    {% for error in errors %}
+                        <li>{{ field }}: {{ error }}</li>
+                    {% endfor %}
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <div class="form-container">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label class="form-label" for="id_name">
+                    Nombre Completo <span class="required">*</span>
+                </label>
+                {{ form.name }}
+                {% if form.name.errors %}
+                    {% for error in form.name.errors %}
+                        <span class="error-message">{{ error }}</span>
+                    {% endfor %}
+                {% endif %}
+                <span class="help-text">Nombre completo del contacto</span>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="id_phone">
+                    📱 Teléfono
+                </label>
+                {{ form.phone }}
+                {% if form.phone.errors %}
+                    {% for error in form.phone.errors %}
+                        <span class="error-message">{{ error }}</span>
+                    {% endfor %}
+                {% endif %}
+                <span class="help-text">Número de teléfono del contacto</span>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="id_email">
+                    📧 Email
+                </label>
+                {{ form.email }}
+                {% if form.email.errors %}
+                    {% for error in form.email.errors %}
+                        <span class="error-message">{{ error }}</span>
+                    {% endfor %}
+                {% endif %}
+                <span class="help-text">Dirección de correo electrónico</span>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="id_avatar">
+                    🖼️ Avatar
+                </label>
+                {{ form.avatar }}
+                {% if form.avatar.errors %}
+                    {% for error in form.avatar.errors %}
+                        <span class="error-message">{{ error }}</span>
+                    {% endfor %}
+                {% endif %}
+                <span class="help-text">Imagen de perfil del contacto (opcional)</span>
+                
+                {% if contact and contact.avatar %}
+                    <div class="avatar-preview">
+                        <img src="{{ contact.avatar.url }}" alt="{{ contact.name }}" id="avatar-preview">
+                        <p style="margin-top: 10px; color: #6b7280;">Avatar actual</p>
+                    </div>
+                {% else %}
+                    <div class="avatar-preview" id="preview-container" style="display: none;">
+                        <img src="" alt="Preview" id="avatar-preview">
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="id_category">
+                    🏷️ Categoría
+                </label>
+                {{ form.category }}
+                {% if form.category.errors %}
+                    {% for error in form.category.errors %}
+                        <span class="error-message">{{ error }}</span>
+                    {% endfor %}
+                {% endif %}
+                <span class="help-text">Tipo de contacto</span>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="id_notes">
+                    📝 Notas
+                </label>
+                {{ form.notes }}
+                {% if form.notes.errors %}
+                    {% for error in form.notes.errors %}
+                        <span class="error-message">{{ error }}</span>
+                    {% endfor %}
+                {% endif %}
+                <span class="help-text">Notas adicionales sobre el contacto</span>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">💾 {{ button_text }}</button>
+                <a href="{% if contact %}{% url 'contacts:contact_detail' contact.pk %}{% else %}{% url 'contacts:contact_list' %}{% endif %}" class="btn btn-secondary">
+                    ← Cancelar
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Preview de avatar
+    document.getElementById('id_avatar').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('avatar-preview');
+                const container = document.getElementById('preview-container');
+                preview.src = e.target.result;
+                if (container) {
+                    container.style.display = 'block';
+                }
+            }
+            reader.readAsDataURL(file);
+        }
+    });
+</script>
+{% endblock %}

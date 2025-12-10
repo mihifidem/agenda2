@@ -1,0 +1,515 @@
+{% extends 'base.html' %}
+
+{% block title %}Asistente Personal - Agenda Project{% endblock %}
+
+{% block content %}
+<div class="assistant-container">
+    <div class="assistant-header">
+        <h1>🤖 {{ assistant_data.greeting }}</h1>
+        <p class="assistant-subtitle">Tu asistente personal inteligente</p>
+    </div>
+
+    <!-- Cita motivacional -->
+    <div class="quote-box">
+        <span class="quote-emoji">{{ assistant_data.quote.emoji }}</span>
+        <p class="quote-text">"{{ assistant_data.quote.text }}"</p>
+    </div>
+
+    <!-- Resumen diario -->
+    <div class="section-title">📊 Resumen del Día</div>
+    <div class="messages-grid">
+        {% for message in assistant_data.daily_summary %}
+            <div class="message-card {{ message.type }}">
+                <div class="message-icon">{{ message.icon }}</div>
+                <div class="message-content">
+                    <h3>{{ message.title }}</h3>
+                    <p>{{ message.message }}</p>
+                </div>
+            </div>
+        {% empty %}
+            <div class="message-card info">
+                <div class="message-icon">✨</div>
+                <div class="message-content">
+                    <h3>Todo en orden</h3>
+                    <p>No hay alertas por el momento.</p>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Tarea sugerida -->
+    {% if assistant_data.next_task %}
+    <div class="section-title">🎯 Siguiente Tarea Sugerida</div>
+    <div class="suggested-task-card">
+        <div class="task-header">
+            {% if assistant_data.next_task.task.category %}
+                <span class="category-badge" style="background-color: {{ assistant_data.next_task.task.category.color }};">
+                    {{ assistant_data.next_task.task.category.name }}
+                </span>
+            {% endif %}
+            <span class="priority-badge {{ assistant_data.next_task.task.priority }}">
+                {{ assistant_data.next_task.task.get_priority_display }}
+            </span>
+        </div>
+        <h2 class="task-title">{{ assistant_data.next_task.task.title }}</h2>
+        {% if assistant_data.next_task.task.description %}
+            <p class="task-description">{{ assistant_data.next_task.task.description|truncatechars:150 }}</p>
+        {% endif %}
+        <div class="task-meta">
+            <span class="task-time">
+                ⏰ {{ assistant_data.next_task.task.start_datetime|date:"d/m/Y H:i" }}
+            </span>
+            <span class="task-reason">
+                💡 Te la sugerimos porque {{ assistant_data.next_task.reason }}
+            </span>
+        </div>
+        <div class="task-actions">
+            <a href="{% url 'tasks:task_detail' assistant_data.next_task.task.pk %}" class="btn btn-primary">
+                Ver Detalles
+            </a>
+            <a href="{% url 'tasks:task_update' assistant_data.next_task.task.pk %}" class="btn btn-secondary">
+                Editar
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Productividad -->
+    <div class="section-title">{{ assistant_data.productivity.icon }} {{ assistant_data.productivity.title }}</div>
+    <div class="productivity-card {{ assistant_data.productivity.type }}">
+        <p>{{ assistant_data.productivity.message }}</p>
+    </div>
+
+    <!-- Huecos libres -->
+    {% if assistant_data.free_slots %}
+    <div class="section-title">🕐 Huecos Libres Hoy</div>
+    <div class="free-slots-grid">
+        {% for slot in assistant_data.free_slots %}
+            <div class="free-slot-card">
+                <div class="slot-time">
+                    {{ slot.start|date:"H:i" }} - {{ slot.end|date:"H:i" }}
+                </div>
+                <div class="slot-duration">
+                    {{ slot.duration_minutes }} minutos disponibles
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Recomendaciones -->
+    {% if assistant_data.recommendations %}
+    <div class="section-title">💡 Recomendaciones Personalizadas</div>
+    <div class="recommendations-grid">
+        {% for rec in assistant_data.recommendations %}
+            <div class="recommendation-card {{ rec.type }}">
+                <div class="rec-icon">{{ rec.icon }}</div>
+                <div class="rec-content">
+                    <h3>{{ rec.title }}</h3>
+                    <p>{{ rec.message }}</p>
+                    {% if rec.action %}
+                        <a href="{{ rec.url }}" class="rec-action">{{ rec.action }} →</a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Estadísticas rápidas -->
+    <div class="section-title">📈 Tus Números</div>
+    <div class="stats-quick-grid">
+        <div class="stat-quick-card">
+            <div class="stat-number">{{ assistant_data.stats.total_tasks }}</div>
+            <div class="stat-label">Tareas Totales</div>
+        </div>
+        <div class="stat-quick-card">
+            <div class="stat-number">{{ assistant_data.stats.total_projects }}</div>
+            <div class="stat-label">Proyectos</div>
+        </div>
+        <div class="stat-quick-card">
+            <div class="stat-number">{{ assistant_data.stats.total_contacts }}</div>
+            <div class="stat-label">Contactos</div>
+        </div>
+    </div>
+
+    <!-- Acciones rápidas -->
+    <div class="quick-actions">
+        <a href="{% url 'tasks:task_create' %}" class="action-btn primary">
+            ➕ Nueva Tarea
+        </a>
+        <a href="{% url 'tasks:calendar_month' %}" class="action-btn secondary">
+            📅 Ver Calendario
+        </a>
+        <a href="{% url 'tasks:task_list' %}" class="action-btn secondary">
+            📋 Todas las Tareas
+        </a>
+    </div>
+</div>
+
+<style>
+.assistant-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.assistant-header {
+    text-align: center;
+    margin-bottom: 30px;
+    padding: 30px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 20px;
+    color: white;
+}
+
+.assistant-header h1 {
+    margin: 0 0 10px 0;
+    font-size: 2.5rem;
+}
+
+.assistant-subtitle {
+    margin: 0;
+    opacity: 0.9;
+    font-size: 1.1rem;
+}
+
+.quote-box {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    padding: 25px;
+    border-radius: 15px;
+    margin-bottom: 30px;
+    text-align: center;
+    color: white;
+    box-shadow: 0 8px 25px rgba(245, 87, 108, 0.3);
+}
+
+.quote-emoji {
+    font-size: 3rem;
+    display: block;
+    margin-bottom: 15px;
+}
+
+.quote-text {
+    font-size: 1.2rem;
+    font-style: italic;
+    margin: 0;
+    line-height: 1.6;
+}
+
+.section-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #1f2937;
+    margin: 30px 0 15px 0;
+    padding-bottom: 10px;
+    border-bottom: 3px solid #667eea;
+}
+
+.messages-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.message-card {
+    display: flex;
+    gap: 15px;
+    padding: 20px;
+    border-radius: 12px;
+    border-left: 5px solid;
+    background: white;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.message-card.success { border-left-color: #10b981; background: linear-gradient(135deg, #ecfdf5, #d1fae5); }
+.message-card.info { border-left-color: #3b82f6; background: linear-gradient(135deg, #eff6ff, #dbeafe); }
+.message-card.warning { border-left-color: #f59e0b; background: linear-gradient(135deg, #fffbeb, #fef3c7); }
+.message-card.error { border-left-color: #ef4444; background: linear-gradient(135deg, #fef2f2, #fee2e2); }
+
+.message-icon {
+    font-size: 2.5rem;
+}
+
+.message-content h3 {
+    margin: 0 0 8px 0;
+    color: #1f2937;
+    font-size: 1.1rem;
+}
+
+.message-content p {
+    margin: 0;
+    color: #4b5563;
+    font-size: 0.95rem;
+}
+
+.suggested-task-card {
+    background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+    padding: 25px;
+    border-radius: 15px;
+    border: 2px solid #3b82f6;
+    margin-bottom: 30px;
+    box-shadow: 0 8px 25px rgba(59, 130, 246, 0.2);
+}
+
+.task-header {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.category-badge {
+    padding: 5px 15px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: white;
+}
+
+.priority-badge {
+    padding: 5px 15px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.priority-badge.high { background: #ef4444; color: white; }
+.priority-badge.medium { background: #f59e0b; color: white; }
+.priority-badge.low { background: #10b981; color: white; }
+
+.task-title {
+    margin: 0 0 10px 0;
+    color: #0369a1;
+    font-size: 1.8rem;
+}
+
+.task-description {
+    color: #4b5563;
+    margin-bottom: 15px;
+    line-height: 1.6;
+}
+
+.task-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+    padding: 15px;
+    background: white;
+    border-radius: 10px;
+}
+
+.task-time, .task-reason {
+    font-size: 0.95rem;
+    color: #374151;
+}
+
+.task-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.productivity-card {
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 30px;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.productivity-card.success {
+    background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+    color: #065f46;
+}
+
+.productivity-card.info {
+    background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+    color: #1e40af;
+}
+
+.productivity-card.warning {
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    color: #92400e;
+}
+
+.free-slots-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.free-slot-card {
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    padding: 15px;
+    border-radius: 10px;
+    text-align: center;
+    border: 2px solid #f59e0b;
+}
+
+.slot-time {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #92400e;
+    margin-bottom: 5px;
+}
+
+.slot-duration {
+    font-size: 0.9rem;
+    color: #78350f;
+}
+
+.recommendations-grid {
+    display: grid;
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.recommendation-card {
+    display: flex;
+    gap: 15px;
+    padding: 20px;
+    border-radius: 12px;
+    background: white;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    border-left: 5px solid;
+}
+
+.recommendation-card.info { border-left-color: #3b82f6; }
+.recommendation-card.warning { border-left-color: #f59e0b; }
+
+.rec-icon {
+    font-size: 2rem;
+}
+
+.rec-content {
+    flex: 1;
+}
+
+.rec-content h3 {
+    margin: 0 0 8px 0;
+    color: #1f2937;
+}
+
+.rec-content p {
+    margin: 0 0 10px 0;
+    color: #6b7280;
+}
+
+.rec-action {
+    color: #667eea;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.rec-action:hover {
+    text-decoration: underline;
+}
+
+.stats-quick-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.stat-quick-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    transition: transform 0.3s ease;
+}
+
+.stat-quick-card:hover {
+    transform: translateY(-5px);
+}
+
+.stat-number {
+    font-size: 3rem;
+    font-weight: 700;
+    color: #667eea;
+    margin-bottom: 10px;
+}
+
+.stat-label {
+    color: #6b7280;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+}
+
+.quick-actions {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-top: 40px;
+}
+
+.action-btn {
+    padding: 15px 30px;
+    border-radius: 25px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 1.1rem;
+    transition: all 0.3s ease;
+    display: inline-block;
+}
+
+.action-btn.primary {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+}
+
+.action-btn.primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+}
+
+.action-btn.secondary {
+    background: white;
+    color: #667eea;
+    border: 2px solid #667eea;
+}
+
+.action-btn.secondary:hover {
+    background: #667eea;
+    color: white;
+    transform: translateY(-3px);
+}
+
+.btn {
+    padding: 12px 24px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 600;
+    display: inline-block;
+    transition: all 0.3s ease;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+}
+
+.btn-secondary {
+    background: white;
+    color: #667eea;
+    border: 2px solid #667eea;
+}
+
+.btn-secondary:hover {
+    background: #f3f4f6;
+}
+</style>
+{% endblock %}

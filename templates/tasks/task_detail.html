@@ -1,0 +1,303 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ task.title }} - Agenda Project{% endblock %}
+
+{% block content %}
+<div class="task-detail-container">
+    <div class="page-header">
+        <h2>{{ task.title }}</h2>
+        <div class="header-actions">
+            {% if task.contacts.exists %}
+                <a href="{% url 'tasks:send_whatsapp_task_reminder' task.pk %}" class="btn btn-whatsapp" title="Enviar recordatorio por WhatsApp">
+                    📱 WhatsApp
+                </a>
+            {% endif %}
+            <a href="{% url 'tasks:task_update' task.pk %}" class="btn btn-secondary">Editar</a>
+            <a href="{% url 'tasks:task_delete' task.pk %}" class="btn btn-danger">Eliminar</a>
+        </div>
+    </div>
+
+    <div class="task-detail-content">
+        <div class="detail-section">
+            <h3>Información General</h3>
+            <div class="detail-grid">
+                {% if task.category %}
+                    <div class="detail-item">
+                        <strong>Categoría:</strong>
+                        <span class="task-category" style="background-color: {{ task.category.color }};">
+                            {{ task.category.name }} ({{ task.category.short_code }})
+                        </span>
+                    </div>
+                {% endif %}
+                
+                <div class="detail-item">
+                    <strong>Estado:</strong>
+                    <span class="badge {{ task.get_status_display_class }}">{{ task.get_status_display }}</span>
+                </div>
+                
+                <div class="detail-item">
+                    <strong>Prioridad:</strong>
+                    <span class="badge {{ task.get_priority_display_class }}">{{ task.get_priority_display }}</span>
+                </div>
+            </div>
+        </div>
+
+        {% if task.description %}
+            <div class="detail-section">
+                <h3>Descripción</h3>
+                <p>{{ task.description }}</p>
+            </div>
+        {% endif %}
+
+        <div class="detail-section">
+            <h3>Fechas</h3>
+            <div class="detail-grid">
+                {% if task.start_datetime %}
+                    <div class="detail-item">
+                        <strong>Inicio:</strong>
+                        <span>{{ task.start_datetime|date:"d/m/Y H:i" }}</span>
+                    </div>
+                {% endif %}
+                
+                {% if task.end_datetime %}
+                    <div class="detail-item">
+                        <strong>Fin:</strong>
+                        <span>{{ task.end_datetime|date:"d/m/Y H:i" }}</span>
+                    </div>
+                {% endif %}
+                
+                <div class="detail-item">
+                    <strong>Creada:</strong>
+                    <span>{{ task.created_at|date:"d/m/Y H:i" }}</span>
+                </div>
+                
+                <div class="detail-item">
+                    <strong>Actualizada:</strong>
+                    <span>{{ task.updated_at|date:"d/m/Y H:i" }}</span>
+                </div>
+            </div>
+        </div>
+
+        {% if task.is_recurring or task.parent_task %}
+            <div class="detail-section recurrence-info-section">
+                <h3>🔄 Información de Recurrencia</h3>
+                
+                {% if task.parent_task %}
+                    <div class="recurrence-info-box recurring-instance">
+                        <p class="recurrence-badge">Esta es una tarea recurrente generada automáticamente</p>
+                        <div class="detail-item">
+                            <strong>Tarea original:</strong>
+                            <a href="{% url 'tasks:task_detail' task.parent_task.pk %}" class="link-primary">
+                                {{ task.parent_task.title }}
+                            </a>
+                        </div>
+                    </div>
+                {% endif %}
+
+                {% if task.is_recurring %}
+                    <div class="recurrence-info-box recurring-parent">
+                        <p class="recurrence-badge">Esta tarea se repite automáticamente</p>
+                        
+                        <div class="detail-grid">
+                            <div class="detail-item">
+                                <strong>Patrón de repetición:</strong>
+                                <span>
+                                    {% if task.recurrence_type == 'daily' %}
+                                        Cada {{ task.recurrence_interval }} día{% if task.recurrence_interval > 1 %}s{% endif %}
+                                    {% elif task.recurrence_type == 'weekly' %}
+                                        Cada {{ task.recurrence_interval }} semana{% if task.recurrence_interval > 1 %}s{% endif %}
+                                    {% elif task.recurrence_type == 'monthly' %}
+                                        Cada {{ task.recurrence_interval }} mes{% if task.recurrence_interval > 1 %}es{% endif %}
+                                    {% endif %}
+                                </span>
+                            </div>
+                            
+                            {% if task.recurrence_end_date %}
+                                <div class="detail-item">
+                                    <strong>Se repite hasta:</strong>
+                                    <span>{{ task.recurrence_end_date|date:"d/m/Y" }}</span>
+                                </div>
+                            {% endif %}
+                            
+                            {% if task.recurrence_count %}
+                                <div class="detail-item">
+                                    <strong>Número de repeticiones:</strong>
+                                    <span>{{ task.recurrence_count }} veces</span>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        {% with instances=task.task_set.all %}
+                            {% if instances %}
+                                <div class="recurring-instances">
+                                    <h4>📅 Instancias generadas ({{ instances.count }})</h4>
+                                    <div class="instances-list">
+                                        {% for instance in instances|slice:":10" %}
+                                            <a href="{% url 'tasks:task_detail' instance.pk %}" class="instance-item">
+                                                <span class="instance-date">{{ instance.start_datetime|date:"d/m/Y H:i" }}</span>
+                                                <span class="badge {{ instance.get_status_display_class }}">{{ instance.get_status_display }}</span>
+                                            </a>
+                                        {% endfor %}
+                                        {% if instances.count > 10 %}
+                                            <p class="more-instances">... y {{ instances.count|add:"-10" }} más</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% endif %}
+                        {% endwith %}
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {% if task.notes %}
+            <div class="detail-section">
+                <h3>Notas</h3>
+                <p>{{ task.notes }}</p>
+            </div>
+        {% endif %}
+
+        {% if task.contacts.all %}
+            <div class="detail-section">
+                <h3>👥 Contactos Relacionados ({{ task.contacts.count }})</h3>
+                <div class="contacts-detail-grid">
+                    {% for contact in task.contacts.all %}
+                        <a href="{% url 'contacts:contact_detail' contact.pk %}" class="contact-detail-card">
+                            <div class="contact-card-header">
+                                <img src="{{ contact.get_avatar_url }}" alt="{{ contact.name }}" class="contact-detail-avatar" onerror="this.src='/static/img/default-avatar.png'">
+                                <div class="contact-card-main">
+                                    <h4 class="contact-detail-name">{{ contact.name }}</h4>
+                                    <span class="contact-detail-category {{ contact.category }}">
+                                        {{ contact.get_category_display_icon }} {{ contact.get_category_display }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="contact-card-info">
+                                {% if contact.email %}
+                                    <div class="contact-info-item">
+                                        <span class="info-icon">📧</span>
+                                        <span>{{ contact.email }}</span>
+                                    </div>
+                                {% endif %}
+                                {% if contact.phone %}
+                                    <div class="contact-info-item">
+                                        <span class="info-icon">📱</span>
+                                        <span>{{ contact.phone }}</span>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="detail-actions">
+        <a href="{% url 'tasks:task_list' %}" class="btn btn-secondary">← Volver a la lista</a>
+    </div>
+</div>
+
+<style>
+.recurrence-info-section {
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    border: 2px solid #0ea5e9;
+    border-radius: 10px;
+}
+
+.recurrence-info-box {
+    padding: 15px;
+    background: white;
+    border-radius: 8px;
+    margin-top: 10px;
+}
+
+.recurrence-badge {
+    display: inline-block;
+    padding: 8px 16px;
+    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    color: white;
+    border-radius: 20px;
+    font-weight: 600;
+    margin-bottom: 15px;
+}
+
+.recurring-instance .recurrence-badge {
+    background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+}
+
+.link-primary {
+    color: #0ea5e9;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.link-primary:hover {
+    text-decoration: underline;
+}
+
+.recurring-instances {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 2px solid #e0f2fe;
+}
+
+.recurring-instances h4 {
+    margin-bottom: 15px;
+    color: #0369a1;
+}
+
+.instances-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.instance-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px;
+    background: #f0f9ff;
+    border-radius: 8px;
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.3s ease;
+}
+
+.instance-item:hover {
+    background: #e0f2fe;
+    transform: translateX(5px);
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.2);
+}
+
+.instance-date {
+    font-weight: 600;
+    color: #0369a1;
+}
+
+.more-instances {
+    text-align: center;
+    color: #64748b;
+    font-style: italic;
+    margin-top: 10px;
+}
+
+.btn-whatsapp {
+    background: linear-gradient(135deg, #25d366, #128c7e);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.3s ease;
+}
+
+.btn-whatsapp:hover {
+    background: linear-gradient(135deg, #128c7e, #075e54);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3);
+}
+</style>
+{% endblock %}

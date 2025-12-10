@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+
+{% block title %}Tareas del {{ full_date }} - Agenda Project{% endblock %}
+
+{% block content %}
+<div class="tasks-container">
+    <!-- Header con navegación de días -->
+    <div class="calendar-header">
+        <div class="calendar-navigation">
+            <a href="?date={{ previous_day }}" class="btn btn-secondary">
+                ← Día Anterior
+            </a>
+            
+            <h2>
+                {% if is_today %}
+                    Hoy - {{ full_date }}
+                {% else %}
+                    {{ day_name }} - {{ full_date }}
+                {% endif %}
+            </h2>
+            
+            <div style="display: flex; gap: 10px;">
+                <a href="{% url 'tasks:tasks_by_day' %}" class="btn btn-info">Hoy</a>
+                <a href="?date={{ next_day }}" class="btn btn-secondary">
+                    Día Siguiente →
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas del día -->
+    <div class="calendar-stats">
+        <div class="stat-card">
+            <span class="stat-number">{{ total_tasks }}</span>
+            <span class="stat-label">Total</span>
+        </div>
+        <div class="stat-card stat-pending">
+            <span class="stat-number">{{ pending_tasks }}</span>
+            <span class="stat-label">Pendientes</span>
+        </div>
+        <div class="stat-card stat-progress">
+            <span class="stat-number">{{ in_progress_tasks }}</span>
+            <span class="stat-label">En Progreso</span>
+        </div>
+        <div class="stat-card stat-completed">
+            <span class="stat-number">{{ completed_tasks }}</span>
+            <span class="stat-label">Completadas</span>
+        </div>
+        {% if overdue_tasks > 0 %}
+        <div class="stat-card" style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);">
+            <span class="stat-number">{{ overdue_tasks }}</span>
+            <span class="stat-label">Vencidas</span>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Acciones rápidas -->
+    <div class="page-header" style="border-bottom: none; margin-bottom: 20px;">
+        <h3 style="margin: 0;">
+            📋 {{ total_tasks }} tarea{{ total_tasks|pluralize }} para este día
+        </h3>
+        <div class="header-actions">
+            <a href="{% url 'tasks:calendar_month' %}" class="btn btn-secondary">📅 Ver Mes</a>
+            <a href="{% url 'tasks:calendar_week' %}" class="btn btn-secondary">📆 Ver Semana</a>
+            <a href="{% url 'tasks:task_create' %}" class="btn btn-primary">+ Nueva Tarea</a>
+        </div>
+    </div>
+
+    <!-- Lista de tareas -->
+    {% if tasks %}
+        <div class="tasks-list-compact">
+            {% for task in tasks %}
+            <div class="task-list-card status-{{ task.status }} {% if task.status == 'overdue' %}status-overdue{% endif %}"
+                 onclick="window.location.href='{% url 'tasks:task_detail' task.pk %}'">
+                <div class="task-list-row">
+                    <!-- ID -->
+                    <div class="task-list-id">
+                        <span class="task-id-badge">#{{ task.id }}</span>
+                    </div>
+
+                    <!-- Hora Inicio -->
+                    <div class="task-list-date">
+                        <span class="date-label">⏰ Inicio</span>
+                        {% if task.start_datetime %}
+                            <span class="time-value">{{ task.start_datetime|date:"H:i" }}</span>
+                        {% else %}
+                            <span class="time-value" style="color: #999;">Sin hora</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Hora Fin -->
+                    <div class="task-list-date">
+                        <span class="date-label">⏱️ Fin</span>
+                        {% if task.end_datetime %}
+                            <span class="time-value">{{ task.end_datetime|date:"H:i" }}</span>
+                            {% if task.status == 'overdue' %}
+                                <span class="overdue-badge-mini">VENCIDA</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="time-value" style="color: #999;">Sin hora</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Estado -->
+                    <div class="task-list-status">
+                        <span class="status-badge-mini status-{{ task.status }}">
+                            {% if task.status == 'pending' %}Pendiente
+                            {% elif task.status == 'in_progress' %}En Progreso
+                            {% elif task.status == 'completed' %}Completada
+                            {% elif task.status == 'cancelled' %}Cancelada
+                            {% elif task.status == 'overdue' %}Vencida
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <!-- Prioridad -->
+                    <div class="task-list-priority">
+                        <span class="priority-icon-large">
+                            {% if task.priority == 'low' %}🟢
+                            {% elif task.priority == 'medium' %}🟡
+                            {% elif task.priority == 'high' %}🟠
+                            {% elif task.priority == 'urgent' %}🔴
+                            {% endif %}
+                        </span>
+                        <span class="priority-text-mini">
+                            {% if task.priority == 'low' %}Baja
+                            {% elif task.priority == 'medium' %}Media
+                            {% elif task.priority == 'high' %}Alta
+                            {% elif task.priority == 'urgent' %}Urgente
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <!-- Título y Categoría -->
+                    <div class="task-list-title">
+                        <h4>{{ task.title }}</h4>
+                        {% if task.category %}
+                            <span class="category-badge-list" style="background-color: {{ task.category.color }};">
+                                {{ task.category.short_code }}
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Descripción (si existe) -->
+                {% if task.description %}
+                <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #f0f0f0;">
+                    <p style="color: #666; font-size: 0.85rem; margin: 0; line-height: 1.4;">
+                        {{ task.description|truncatewords:20 }}
+                    </p>
+                </div>
+                {% endif %}
+
+                <!-- Contactos (si existen) -->
+                {% if task.contacts.all %}
+                <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #f0f0f0;">
+                    <span style="font-size: 0.75rem; color: #666;">
+                        👥 {{ task.contacts.count }} contacto{{ task.contacts.count|pluralize }}
+                    </span>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <p style="font-size: 3rem; margin-bottom: 20px;">📅</p>
+            <p style="font-size: 1.3rem; font-weight: 600; margin-bottom: 10px;">
+                No hay tareas para este día
+            </p>
+            <p style="color: #666; margin-bottom: 30px;">
+                {% if is_today %}
+                    ¡Perfecto! No tienes tareas pendientes para hoy.
+                {% else %}
+                    Este día está libre. ¿Quieres agregar una tarea?
+                {% endif %}
+            </p>
+            <a href="{% url 'tasks:task_create' %}" class="btn btn-primary">
+                + Crear Nueva Tarea
+            </a>
+        </div>
+    {% endif %}
+
+    <!-- Navegación inferior -->
+    <div class="calendar-actions">
+        <a href="?date={{ previous_day }}" class="btn btn-secondary">← Día Anterior</a>
+        <a href="{% url 'tasks:tasks_by_day' %}" class="btn btn-info">Hoy</a>
+        <a href="?date={{ next_day }}" class="btn btn-secondary">Día Siguiente →</a>
+        <a href="{% url 'tasks:task_list' %}" class="btn btn-secondary">Ver Todas las Tareas</a>
+    </div>
+</div>
+{% endblock %}

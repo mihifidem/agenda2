@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block title %}Eliminar Categoría - Agenda Project{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-box">
+        <h2>Eliminar Categoría</h2>
+        
+        <div class="delete-warning">
+            <p>¿Estás seguro de que deseas eliminar la categoría <strong>{{ category.name }}</strong>?</p>
+            {% if category.tasks.count > 0 %}
+                <p class="warning-text">Esta categoría tiene {{ category.tasks.count }} tarea{{ category.tasks.count|pluralize }} asociada{{ category.tasks.count|pluralize }}. Las tareas no se eliminarán, pero perderán su categoría.</p>
+            {% endif %}
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-actions">
+                <button type="submit" class="btn btn-danger">Sí, Eliminar</button>
+                <a href="{% url 'tasks:category_list' %}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

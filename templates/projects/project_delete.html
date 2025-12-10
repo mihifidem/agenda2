@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}Eliminar Proyecto{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="form-container">
+        <div class="categories-container">
+            <div class="page-header">
+                <h2>Eliminar Proyecto</h2>
+            </div>
+
+            <div class="delete-warning">
+                <h3>⚠️ ¿Estás seguro?</h3>
+                <p>Estás a punto de eliminar el proyecto:</p>
+                <p class="warning-text">"{{ project.name }}"</p>
+                <p>Esta acción eliminará también todas las tareas asociadas y no se puede deshacer.</p>
+            </div>
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-danger">Sí, eliminar proyecto</button>
+                    <a href="{% url 'tasks:project_detail' project.pk %}" class="btn btn-secondary">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

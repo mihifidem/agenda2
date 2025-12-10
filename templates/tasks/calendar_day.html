@@ -1,0 +1,810 @@
+{% extends 'base.html' %}
+
+{% block title %}Calendario Diario - {{ full_date }} - Agenda Project{% endblock %}
+
+{% block content %}
+<style>
+    .calendar-day-view {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+    
+    .day-header-wrapper {
+        background: white;
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        position: relative;
+    }
+    
+    .day-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+    
+    .day-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #667eea;
+        margin: 0;
+        text-align: center;
+    }
+    
+    .nav-btn {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        padding: 12px 24px;
+        border-radius: 25px;
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    }
+    
+    .nav-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+    }
+    
+    .header-btns {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin-top: 15px;
+        flex-wrap: wrap;
+    }
+    
+    .today-indicator {
+        background: linear-gradient(135deg, #f59e0b, #f97316);
+        color: white;
+        padding: 12px 30px;
+        border-radius: 25px;
+        font-size: 1.2rem;
+        font-weight: 700;
+        display: inline-block;
+        margin: 15px auto;
+        text-align: center;
+        box-shadow: 0 5px 20px rgba(245, 158, 11, 0.4);
+        animation: bounce 2s infinite;
+    }
+    
+    @keyframes bounce {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+    }
+    
+    .weekend-indicator {
+        background: linear-gradient(135deg, #0ea5e9, #06b6d4);
+        color: white;
+        padding: 10px 25px;
+        border-radius: 25px;
+        font-size: 1rem;
+        font-weight: 600;
+        display: inline-block;
+        margin: 10px auto;
+        text-align: center;
+        box-shadow: 0 4px 15px rgba(14, 165, 233, 0.4);
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    
+    .stat-box {
+        background: white;
+        padding: 20px;
+        border-radius: 15px;
+        text-align: center;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        transition: transform 0.3s ease;
+    }
+    
+    .stat-box:hover {
+        transform: translateY(-5px);
+    }
+    
+    .stat-box.total { border-left: 5px solid #667eea; }
+    .stat-box.pending { border-left: 5px solid #fbbf24; }
+    .stat-box.progress { border-left: 5px solid #3b82f6; }
+    .stat-box.completed { border-left: 5px solid #10b981; }
+    
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #1f2937;
+        display: block;
+    }
+    
+    .stat-text {
+        font-size: 0.9rem;
+        color: #6b7280;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    
+    .no-time-section {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    .section-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .no-time-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 15px;
+    }
+    
+    .task-card-full {
+        background: #f9fafb;
+        border-radius: 12px;
+        padding: 15px;
+        border-left: 5px solid #9ca3af;
+        transition: all 0.3s ease;
+    }
+    
+    .task-card-full:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+    
+    .task-card-full.status-pending { border-left-color: #fbbf24; background: #fffbeb; }
+    .task-card-full.status-in-progress { border-left-color: #3b82f6; background: #eff6ff; }
+    .task-card-full.status-completed { border-left-color: #10b981; background: #f0fdf4; }
+    .task-card-full.status-cancelled { border-left-color: #ef4444; background: #fef2f2; }
+    
+    .card-top-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    
+    .category-badge-large {
+        padding: 6px 15px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: white;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    
+    .priority-badge-large {
+        padding: 5px 12px;
+        border-radius: 15px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+    
+    .priority-badge-large.priority-urgent { background: #fee2e2; color: #dc2626; }
+    .priority-badge-large.priority-high { background: #ffedd5; color: #ea580c; }
+    .priority-badge-large.priority-medium { background: #fef3c7; color: #d97706; }
+    .priority-badge-large.priority-low { background: #d1fae5; color: #059669; }
+    
+    .card-title {
+        font-size: 1.15rem;
+        font-weight: 700;
+        margin-bottom: 10px;
+    }
+    
+    .card-title a {
+        color: #1f2937;
+        text-decoration: none;
+    }
+    
+    .card-title a:hover {
+        color: #667eea;
+    }
+    
+    .card-description {
+        font-size: 0.95rem;
+        color: #6b7280;
+        margin-bottom: 12px;
+        line-height: 1.5;
+    }
+    
+    .card-meta {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+    }
+    
+    .status-badge-large {
+        background: #e5e7eb;
+        padding: 5px 12px;
+        border-radius: 15px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+    
+    .contacts-badge-large {
+        font-size: 0.9rem;
+        color: #6b7280;
+    }
+    
+    .card-actions {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .action-btn-small {
+        padding: 8px 16px;
+        border-radius: 18px;
+        text-decoration: none;
+        font-size: 0.9rem;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+    
+    .action-btn-small.edit {
+        background: #fef3c7;
+        color: #d97706;
+    }
+    
+    .action-btn-small.view {
+        background: #dbeafe;
+        color: #2563eb;
+    }
+    
+    .action-btn-small:hover {
+        transform: scale(1.05);
+    }
+    
+    .schedule-wrapper {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    .timeline-container {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+    }
+    
+    .time-block {
+        display: flex;
+        border-bottom: 1px solid #e5e7eb;
+        min-height: 80px;
+        transition: all 0.2s ease;
+    }
+    
+    .time-block:hover {
+        background: #f9fafb;
+    }
+    
+    .time-block.has-content {
+        background: #fefce8;
+        border-left: 4px solid #eab308;
+    }
+    
+    .time-marker {
+        width: 100px;
+        padding: 15px;
+        font-weight: 700;
+        color: #6b7280;
+        font-size: 1.1rem;
+        text-align: center;
+        border-right: 2px solid #e5e7eb;
+        flex-shrink: 0;
+    }
+    
+    .time-content {
+        flex: 1;
+        padding: 15px;
+    }
+    
+    .schedule-task-item {
+        background: white;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 10px;
+        border-left: 5px solid #9ca3af;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+    }
+    
+    .schedule-task-item:hover {
+        transform: translateX(5px);
+        box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+    
+    .schedule-task-item.status-pending { border-left-color: #fbbf24; }
+    .schedule-task-item.status-in-progress { border-left-color: #3b82f6; }
+    .schedule-task-item.status-completed { border-left-color: #10b981; }
+    .schedule-task-item.status-cancelled { border-left-color: #ef4444; }
+    
+    .schedule-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    
+    .schedule-time-range {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #1f2937;
+    }
+    
+    .schedule-category-badge {
+        padding: 5px 12px;
+        border-radius: 15px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: white;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    
+    .schedule-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin-bottom: 8px;
+    }
+    
+    .schedule-title a {
+        color: #1f2937;
+        text-decoration: none;
+    }
+    
+    .schedule-title a:hover {
+        color: #667eea;
+    }
+    
+    .schedule-desc {
+        font-size: 0.9rem;
+        color: #6b7280;
+        margin-bottom: 10px;
+        line-height: 1.4;
+    }
+    
+    .schedule-footer {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+    }
+    
+    .schedule-status {
+        background: #e5e7eb;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    
+    .schedule-priority {
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+    
+    .schedule-priority.priority-urgent { color: #dc2626; }
+    .schedule-priority.priority-high { color: #ea580c; }
+    .schedule-priority.priority-medium { color: #d97706; }
+    .schedule-priority.priority-low { color: #059669; }
+    
+    .schedule-contacts {
+        font-size: 0.85rem;
+        color: #6b7280;
+    }
+    
+    .schedule-actions {
+        display: flex;
+        gap: 8px;
+    }
+    
+    .mini-action-btn {
+        padding: 6px 12px;
+        border-radius: 12px;
+        text-decoration: none;
+        font-size: 0.85rem;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+    
+    .mini-action-btn.edit {
+        background: #fef3c7;
+        color: #d97706;
+    }
+    
+    .mini-action-btn.view {
+        background: #dbeafe;
+        color: #2563eb;
+    }
+    
+    .mini-action-btn:hover {
+        transform: scale(1.05);
+    }
+    
+    .empty-time {
+        text-align: center;
+        color: #9ca3af;
+        font-style: italic;
+        padding: 20px;
+    }
+    
+    .actions-bar {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        margin-top: 20px;
+        flex-wrap: wrap;
+    }
+    
+    .action-btn {
+        padding: 12px 25px;
+        border-radius: 25px;
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+    }
+    
+    .action-btn.primary {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+    }
+    
+    .action-btn.secondary {
+        background: white;
+        color: #667eea;
+        border-color: #667eea;
+    }
+    
+    .action-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+    }
+    
+    .legend-box {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-top: 20px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    .legend-title {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 15px;
+    }
+    
+    .legend-row {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+    
+    .legend-entry {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .legend-square {
+        width: 20px;
+        height: 20px;
+        border-radius: 5px;
+    }
+    
+    .legend-square.pending { background: #fbbf24; }
+    .legend-square.progress { background: #3b82f6; }
+    .legend-square.completed { background: #10b981; }
+    .legend-square.cancelled { background: #ef4444; }
+</style>
+
+<div class="calendar-day-view">
+    <div class="day-header-wrapper">
+        <div class="day-nav">
+            <a href="?date={{ previous_day }}" class="nav-btn">
+                ← Día Anterior
+            </a>
+            <h2 class="day-title">🗓️ {{ day_name }}, {{ full_date }}</h2>
+            <a href="?date={{ next_day }}" class="nav-btn">
+                Día Siguiente →
+            </a>
+        </div>
+        
+        <div class="header-btns">
+            {% if not is_today %}
+                <a href="{% url 'tasks:calendar_day' %}" class="nav-btn">🔄 Ir a Hoy</a>
+            {% endif %}
+            <a href="{% url 'tasks:calendar_week' %}" class="nav-btn">📅 Vista Semanal</a>
+            <a href="{% url 'tasks:calendar_month' %}" class="nav-btn">📆 Vista Mensual</a>
+        </div>
+        
+        {% if is_today %}
+            <div style="text-align: center;">
+                <div class="today-indicator">
+                    📅 HOY
+                </div>
+            </div>
+        {% endif %}
+
+        {% if is_weekend %}
+            <div style="text-align: center;">
+                <div class="weekend-indicator">
+                    🏖️ Fin de Semana
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-box total">
+            <span class="stat-value">{{ total_tasks }}</span>
+            <span class="stat-text">Total de Tareas</span>
+        </div>
+        <div class="stat-box pending">
+            <span class="stat-value">{{ pending_tasks }}</span>
+            <span class="stat-text">Pendientes</span>
+        </div>
+        <div class="stat-box progress">
+            <span class="stat-value">{{ in_progress_tasks }}</span>
+            <span class="stat-text">En Progreso</span>
+        </div>
+        <div class="stat-box completed">
+            <span class="stat-value">{{ completed_tasks }}</span>
+            <span class="stat-text">Completadas</span>
+        </div>
+    </div>
+
+    {% if tasks_without_time %}
+        <div class="no-time-section">
+            <h3 class="section-title">📌 Tareas Sin Hora Específica</h3>
+            <div class="no-time-grid">
+                {% for task in tasks_without_time %}
+                    <div class="task-card-full {{ task.get_status_display_class }}">
+                        <div class="card-top-row">
+                            {% if task.category %}
+                                <span class="category-badge-large" style="background-color: {{ task.category.color }};">
+                                    {{ task.category.short_code }}
+                                </span>
+                            {% endif %}
+                            <span class="priority-badge-large priority-{{ task.priority }}">
+                                {% if task.priority == 'urgent' %}🔴 Urgente{% elif task.priority == 'high' %}🟠 Alta{% elif task.priority == 'medium' %}🟡 Media{% else %}🟢 Baja{% endif %}
+                            </span>
+                        </div>
+                        
+                        <h4 class="card-title">
+                            <a href="{% url 'tasks:task_detail' task.pk %}">{{ task.title }}</a>
+                        </h4>
+                        
+                        {% if task.description %}
+                            <p class="card-description">{{ task.description|truncatewords:25 }}</p>
+                        {% endif %}
+                        
+                        <div class="card-meta">
+                            <span class="status-badge-large">{{ task.get_status_display }}</span>
+                            {% if task.contacts.all %}
+                                <span class="contacts-badge-large">👥 {{ task.contacts.count }} contacto{{ task.contacts.count|pluralize }}</span>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="card-actions">
+                            <a href="{% url 'tasks:task_update' task.pk %}" class="action-btn-small edit">✏️ Editar</a>
+                            <a href="{% url 'tasks:task_detail' task.pk %}" class="action-btn-small view">👁️ Ver</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="schedule-wrapper">
+        <h3 class="section-title">🕐 Agenda del Día</h3>
+        <div class="timeline-container">
+    <div class="calendar-header">
+        <div class="calendar-navigation">
+            <a href="?date={{ previous_day }}" class="btn btn-secondary">
+                ← Día Anterior
+            </a>
+            <h2>{{ day_name }}, {{ full_date }}</h2>
+            <a href="?date={{ next_day }}" class="btn btn-secondary">
+                Día Siguiente →
+            </a>
+        </div>
+        
+        <div class="header-actions">
+            {% if not is_today %}
+                <a href="{% url 'tasks:calendar_day' %}" class="btn btn-primary">Ir a Hoy</a>
+            {% endif %}
+            <a href="{% url 'tasks:calendar_week' %}" class="btn btn-secondary">Vista Semanal</a>
+            <a href="{% url 'tasks:calendar_month' %}" class="btn btn-secondary">Vista Mensual</a>
+        </div>
+    </div>
+
+    {% if is_today %}
+        <div class="today-badge">
+            📅 HOY
+        </div>
+    {% endif %}
+
+    {% if is_weekend %}
+        <div class="weekend-badge">
+            🏖️ Fin de Semana
+        </div>
+    {% endif %}
+
+    <div class="calendar-stats">
+        <div class="stat-card">
+            <span class="stat-number">{{ total_tasks }}</span>
+            <span class="stat-label">Total de Tareas</span>
+        </div>
+        <div class="stat-card stat-pending">
+            <span class="stat-number">{{ pending_tasks }}</span>
+            <span class="stat-label">Pendientes</span>
+        </div>
+        <div class="stat-card stat-progress">
+            <span class="stat-number">{{ in_progress_tasks }}</span>
+            <span class="stat-label">En Progreso</span>
+        </div>
+        <div class="stat-card stat-completed">
+            <span class="stat-number">{{ completed_tasks }}</span>
+            <span class="stat-label">Completadas</span>
+        </div>
+    </div>
+
+    {% if tasks_without_time %}
+        <div class="tasks-no-time-section">
+            <h3>📌 Tareas Sin Hora Específica</h3>
+            <div class="tasks-no-time-list">
+                {% for task in tasks_without_time %}
+                    <div class="day-task-card {{ task.get_status_display_class }}">
+                        <div class="task-card-header">
+                            {% if task.category %}
+                                <span class="task-category-badge" style="background-color: {{ task.category.color }};">
+                                    {{ task.category.short_code }}
+                                </span>
+                            {% endif %}
+                            <span class="task-priority-badge-day priority-{{ task.priority }}">
+                                {% if task.priority == 'urgent' %}🔴 Urgente{% elif task.priority == 'high' %}🟠 Alta{% elif task.priority == 'medium' %}🟡 Media{% else %}🟢 Baja{% endif %}
+                            </span>
+                        </div>
+                        
+                        <h4 class="task-card-title">
+                            <a href="{% url 'tasks:task_detail' task.pk %}">{{ task.title }}</a>
+                        </h4>
+                        
+                        {% if task.description %}
+                            <p class="task-card-description">{{ task.description|truncatewords:25 }}</p>
+                        {% endif %}
+                        
+                        <div class="task-card-meta">
+                            <span class="task-status-badge">{{ task.get_status_display }}</span>
+                            {% if task.contacts.all %}
+                                <span class="task-contacts-badge">👥 {{ task.contacts.count }}</span>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="task-card-actions">
+                            <a href="{% url 'tasks:task_update' task.pk %}" class="btn btn-sm btn-secondary">Editar</a>
+                            <a href="{% url 'tasks:task_detail' task.pk %}" class="btn btn-sm btn-info">Ver</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+            {% for slot in time_slots %}
+                <div class="time-block {% if slot.tasks %}has-content{% endif %}">
+                    <div class="time-marker">
+                        {{ slot.time }}
+                    </div>
+                    <div class="time-content">
+                        {% if slot.tasks %}
+                            {% for task in slot.tasks %}
+                                <div class="schedule-task-item {{ task.get_status_display_class }}">
+                                    <div class="schedule-top">
+                                        <div class="schedule-time-range">
+                                            ⏰ {{ task.start_datetime|date:"H:i" }}
+                                            {% if task.end_datetime %}
+                                                - {{ task.end_datetime|date:"H:i" }}
+                                            {% endif %}
+                                        </div>
+                                        {% if task.category %}
+                                            <span class="schedule-category-badge" style="background-color: {{ task.category.color }};">
+                                                {{ task.category.short_code }}
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <h5 class="schedule-title">
+                                        <a href="{% url 'tasks:task_detail' task.pk %}">{{ task.title }}</a>
+                                    </h5>
+                                    
+                                    {% if task.description %}
+                                        <p class="schedule-desc">{{ task.description|truncatewords:20 }}</p>
+                                    {% endif %}
+                                    
+                                    <div class="schedule-footer">
+                                        <span class="schedule-status">{{ task.get_status_display }}</span>
+                                        <span class="schedule-priority priority-{{ task.priority }}">
+                                            {% if task.priority == 'urgent' %}🔴{% elif task.priority == 'high' %}🟠{% elif task.priority == 'medium' %}🟡{% else %}🟢{% endif %}
+                                            {{ task.get_priority_display }}
+                                        </span>
+                                        {% if task.contacts.all %}
+                                            <span class="schedule-contacts">👥 {{ task.contacts.count }}</span>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <div class="schedule-actions">
+                                        <a href="{% url 'tasks:task_update' task.pk %}" class="mini-action-btn edit">✏️ Editar</a>
+                                        <a href="{% url 'tasks:task_detail' task.pk %}" class="mini-action-btn view">👁️ Ver</a>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="empty-time">
+                                <span>🕊️ Libre</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="actions-bar">
+        <a href="{% url 'tasks:task_list' %}" class="action-btn secondary">📋 Ver Lista</a>
+        <a href="{% url 'tasks:task_create' %}" class="action-btn primary">➕ Nueva Tarea</a>
+        <a href="{% url 'tasks:category_list' %}" class="action-btn secondary">🏷️ Categorías</a>
+        <a href="{% url 'tasks:calendar_week' %}" class="action-btn secondary">📅 Vista Semanal</a>
+    </div>
+
+    <div class="legend-box">
+        <h4 class="legend-title">📊 Leyenda de Estados</h4>
+        <div class="legend-row">
+            <div class="legend-entry">
+                <span class="legend-square pending"></span>
+                <span>Pendiente</span>
+            </div>
+            <div class="legend-entry">
+                <span class="legend-square progress"></span>
+                <span>En Progreso</span>
+            </div>
+            <div class="legend-entry">
+                <span class="legend-square completed"></span>
+                <span>Completada</span>
+            </div>
+            <div class="legend-entry">
+                <span class="legend-square cancelled"></span>
+                <span>Cancelada</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

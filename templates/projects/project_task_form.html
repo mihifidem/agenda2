@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ action }} Tarea - {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="form-container">
+        <div class="categories-container">
+            <div class="page-header">
+                <h2>{{ action }} Tarea - {{ project.name }}</h2>
+                <div class="header-actions">
+                    <a href="{% url 'tasks:project_detail' project.pk %}" class="btn btn-secondary">← Volver al Proyecto</a>
+                </div>
+            </div>
+
+            <form method="post" class="standard-form">
+                {% csrf_token %}
+                
+                {% if form.non_field_errors %}
+                    <div class="alert alert-error">{{ form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="form-group">
+                    <label>Título *</label>
+                    {{ form.title }}
+                    {% if form.title.errors %}<span class="error-message">{{ form.title.errors.0 }}</span>{% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label>Descripción</label>
+                    {{ form.description }}
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Estado *</label>
+                        {{ form.status }}
+                    </div>
+                    <div class="form-group">
+                        <label>Prioridad *</label>
+                        {{ form.priority }}
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Orden</label>
+                        {{ form.order }}
+                    </div>
+                    <div class="form-group"></div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Fecha Estimada Inicio</label>
+                        {{ form.estimated_start_date }}
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha Estimada Fin</label>
+                        {{ form.estimated_end_date }}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Notas</label>
+                    {{ form.notes }}
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">💾 Guardar</button>
+                    <a href="{% url 'tasks:project_detail' project.pk %}" class="btn btn-secondary">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

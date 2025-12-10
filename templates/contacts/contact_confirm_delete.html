@@ -1,0 +1,261 @@
+{% extends 'base.html' %}
+
+{% block title %}Eliminar Contacto - {{ contact.name }} - Agenda Project{% endblock %}
+
+{% block content %}
+<style>
+    .delete-view {
+        max-width: 700px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+    
+    .delete-header {
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        border-radius: 20px;
+        padding: 30px;
+        margin-bottom: 30px;
+        color: white;
+        box-shadow: 0 10px 40px rgba(239, 68, 68, 0.3);
+        text-align: center;
+    }
+    
+    .delete-icon {
+        font-size: 4rem;
+        margin-bottom: 15px;
+    }
+    
+    .delete-title {
+        font-size: 2rem;
+        font-weight: 700;
+        margin: 0;
+    }
+    
+    .delete-container {
+        background: white;
+        border-radius: 20px;
+        padding: 40px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    }
+    
+    .warning-box {
+        background: #fef3c7;
+        border-left: 5px solid #f59e0b;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .warning-title {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: #d97706;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .warning-text {
+        color: #92400e;
+        font-size: 1rem;
+        line-height: 1.6;
+    }
+    
+    .contact-info-box {
+        background: #f9fafb;
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 30px;
+        text-align: center;
+    }
+    
+    .contact-avatar-delete {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 4px solid #e5e7eb;
+        margin-bottom: 15px;
+    }
+    
+    .contact-name-delete {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 10px;
+    }
+    
+    .contact-category-delete {
+        display: inline-block;
+        padding: 6px 15px;
+        border-radius: 15px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        background: #e5e7eb;
+        color: #4b5563;
+    }
+    
+    .contact-details-delete {
+        margin-top: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .detail-item {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        color: #6b7280;
+        font-size: 1rem;
+    }
+    
+    .consequences-box {
+        background: #fee2e2;
+        border-left: 5px solid #ef4444;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .consequences-title {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #dc2626;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .consequences-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    
+    .consequences-list li {
+        padding: 10px;
+        margin-bottom: 8px;
+        background: white;
+        border-radius: 8px;
+        color: #991b1b;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .form-actions {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        padding-top: 20px;
+        border-top: 2px solid #f3f4f6;
+    }
+    
+    .btn {
+        padding: 15px 40px;
+        border-radius: 25px;
+        font-weight: 600;
+        font-size: 1rem;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-danger {
+        background: linear-gradient(135deg, #ef4444, #dc2626);
+        color: white;
+    }
+    
+    .btn-secondary {
+        background: linear-gradient(135deg, #6b7280, #4b5563);
+        color: white;
+    }
+    
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+    }
+</style>
+
+<div class="delete-view">
+    <div class="delete-header">
+        <div class="delete-icon">⚠️</div>
+        <h1 class="delete-title">Eliminar Contacto</h1>
+    </div>
+
+    <div class="delete-container">
+        <div class="warning-box">
+            <div class="warning-title">
+                🚨 Advertencia
+            </div>
+            <p class="warning-text">
+                Estás a punto de eliminar permanentemente este contacto. Esta acción no se puede deshacer.
+            </p>
+        </div>
+
+        <div class="contact-info-box">
+            <img src="{{ contact.get_avatar_url }}" alt="{{ contact.name }}" class="contact-avatar-delete" onerror="this.src='/static/img/default-avatar.png'">
+            <h2 class="contact-name-delete">{{ contact.name }}</h2>
+            <span class="contact-category-delete">
+                {{ contact.get_category_display_icon }} {{ contact.get_category_display }}
+            </span>
+            
+            <div class="contact-details-delete">
+                {% if contact.email %}
+                    <div class="detail-item">
+                        <span>📧</span>
+                        <span>{{ contact.email }}</span>
+                    </div>
+                {% endif %}
+                {% if contact.phone %}
+                    <div class="detail-item">
+                        <span>📱</span>
+                        <span>{{ contact.phone }}</span>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="consequences-box">
+            <div class="consequences-title">
+                📋 Consecuencias de eliminar este contacto:
+            </div>
+            <ul class="consequences-list">
+                <li>
+                    <span>❌</span>
+                    <span>Se eliminará toda la información del contacto</span>
+                </li>
+                <li>
+                    <span>🔗</span>
+                    <span>Se removerá de todas las tareas asociadas</span>
+                </li>
+                <li>
+                    <span>🖼️</span>
+                    <span>Se eliminará el avatar si existe</span>
+                </li>
+                <li>
+                    <span>🔒</span>
+                    <span>Esta acción es permanente e irreversible</span>
+                </li>
+            </ul>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-actions">
+                <button type="submit" class="btn btn-danger">
+                    🗑️ Sí, Eliminar Contacto
+                </button>
+                <a href="{% url 'contacts:contact_detail' contact.pk %}" class="btn btn-secondary">
+                    ← No, Cancelar
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,219 @@
+{% extends 'base.html' %}
+
+{% block title %}Importar Tareas - Agenda Project{% endblock %}
+
+{% block content %}
+<div class="tasks-container">
+    <div class="page-header">
+        <h2>📥 Importar Tareas desde Excel</h2>
+        <div class="header-actions">
+            <a href="{% url 'tasks:task_list' %}" class="btn btn-secondary">← Volver a Tareas</a>
+        </div>
+    </div>
+
+    <div class="import-instructions">
+        <h3>📋 Instrucciones</h3>
+        <div class="instructions-content">
+            <ol>
+                <li><strong>Formato del archivo:</strong> Debe ser un archivo Excel (.xlsx o .xls)</li>
+                <li><strong>Columnas requeridas:</strong>
+                    <ul>
+                        <li><strong>Título</strong> (obligatorio): Nombre de la tarea</li>
+                        <li><strong>Categoría</strong> (obligatorio): Nombre de la categoría (se creará si no existe)</li>
+                        <li><strong>Estado</strong> (obligatorio): Pendiente, En Progreso, Completada, Cancelada, o Vencida</li>
+                        <li><strong>Prioridad</strong> (obligatorio): Baja, Media, Alta, o Urgente</li>
+                    </ul>
+                </li>
+                <li><strong>Columnas opcionales:</strong>
+                    <ul>
+                        <li><strong>Descripción:</strong> Descripción de la tarea</li>
+                        <li><strong>Fecha Inicio:</strong> Formato DD/MM/YYYY</li>
+                        <li><strong>Hora Inicio:</strong> Formato HH:MM (ej: 14:30)</li>
+                        <li><strong>Fecha Fin:</strong> Formato DD/MM/YYYY</li>
+                        <li><strong>Hora Fin:</strong> Formato HH:MM (ej: 16:00)</li>
+                        <li><strong>Notas:</strong> Notas adicionales</li>
+                    </ul>
+                </li>
+                <li><strong>Descargar plantilla:</strong> Puedes exportar tus tareas actuales para usar como plantilla</li>
+            </ol>
+        </div>
+
+        <div class="template-download">
+            <a href="{% url 'tasks:export_tasks_excel' %}" class="btn btn-info">
+                📥 Descargar Plantilla (Exportar Tareas Actuales)
+            </a>
+        </div>
+    </div>
+
+    <div class="import-form-container">
+        <form method="post" enctype="multipart/form-data" class="import-form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="excel_file">📎 Seleccionar Archivo Excel</label>
+                <input 
+                    type="file" 
+                    name="excel_file" 
+                    id="excel_file" 
+                    class="form-control" 
+                    accept=".xlsx,.xls"
+                    required
+                >
+                <small class="form-text">Formatos aceptados: .xlsx, .xls (máximo 5MB)</small>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    📤 Importar Tareas
+                </button>
+                <a href="{% url 'tasks:task_list' %}" class="btn btn-secondary">
+                    Cancelar
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <div class="import-warning">
+        <h4>⚠️ Advertencias</h4>
+        <ul>
+            <li>Las tareas importadas se agregarán a tus tareas existentes (no se eliminan las actuales)</li>
+            <li>Si una categoría no existe, se creará automáticamente</li>
+            <li>Las filas con errores se omitirán y se mostrará un mensaje con los detalles</li>
+            <li>Los contactos no se importan automáticamente, deberás asignarlos manualmente</li>
+        </ul>
+    </div>
+</div>
+
+<style>
+.import-instructions {
+    background: white;
+    padding: 30px;
+    border-radius: 8px;
+    margin-bottom: 30px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.import-instructions h3 {
+    color: #2c3e50;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.instructions-content {
+    margin-bottom: 20px;
+}
+
+.instructions-content ol {
+    padding-left: 25px;
+}
+
+.instructions-content li {
+    margin-bottom: 15px;
+    line-height: 1.6;
+}
+
+.instructions-content ul {
+    margin-top: 10px;
+    padding-left: 25px;
+}
+
+.instructions-content ul li {
+    margin-bottom: 8px;
+}
+
+.template-download {
+    text-align: center;
+    padding: 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 8px;
+}
+
+.template-download .btn {
+    background: white;
+    color: #667eea;
+    font-weight: 600;
+    padding: 15px 30px;
+    font-size: 1.1rem;
+}
+
+.template-download .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+}
+
+.import-form-container {
+    background: white;
+    padding: 30px;
+    border-radius: 8px;
+    margin-bottom: 30px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.import-form .form-group {
+    margin-bottom: 25px;
+}
+
+.import-form label {
+    display: block;
+    margin-bottom: 10px;
+    font-weight: 600;
+    color: #2c3e50;
+    font-size: 1.1rem;
+}
+
+.import-form .form-control {
+    width: 100%;
+    padding: 15px;
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+}
+
+.import-form .form-control:hover {
+    border-color: #cbd5e0;
+}
+
+.import-form .form-control:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15);
+}
+
+.import-form .form-text {
+    display: block;
+    margin-top: 8px;
+    font-size: 0.9rem;
+    color: #666;
+}
+
+.import-warning {
+    background: #fff3cd;
+    border: 2px solid #ffc107;
+    border-radius: 8px;
+    padding: 25px;
+}
+
+.import-warning h4 {
+    color: #856404;
+    margin-top: 0;
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.import-warning ul {
+    margin: 0;
+    padding-left: 25px;
+}
+
+.import-warning li {
+    margin-bottom: 10px;
+    color: #856404;
+    line-height: 1.6;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block title %}Importar Tareas - {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="page-header">
+        <h2>📥 Importar Tareas al Proyecto</h2>
+    </div>
+
+    <div class="info-box" style="background-color: #e3f2fd; padding: 20px; border-radius: 8px; margin-bottom: 30px; border-left: 4px solid #2196f3;">
+        <h3 style="margin-top: 0; color: #1976d2;">
+            📁 Proyecto: {{ project.name }}
+        </h3>
+        <p style="color: #37474f; margin: 10px 0;">
+            <strong>Descripción:</strong> {{ project.description|default:"Sin descripción" }}
+        </p>
+        <p style="color: #37474f; margin: 10px 0;">
+            <strong>Tareas actuales:</strong> {{ project.get_total_tasks_count }}
+        </p>
+    </div>
+
+    <div class="auth-box" style="max-width: 700px;">
+        <h3 style="margin-top: 0;">Seleccionar archivo para importar</h3>
+        
+        <div style="background-color: #fff3cd; padding: 15px; border-radius: 6px; margin-bottom: 20px; border-left: 3px solid #ffc107;">
+            <h4 style="margin-top: 0; color: #856404;">ℹ️ Formatos soportados:</h4>
+            <ul style="color: #856404; margin: 10px 0;">
+                <li><strong>JSON:</strong> Exportado desde esta aplicación</li>
+                <li><strong>CSV:</strong> Con las columnas: Título, Descripción, Estado, Prioridad, Orden, Fecha Inicio Estimada, Fecha Fin Estimada, Notas</li>
+            </ul>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="standard-form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="file">Archivo (JSON o CSV):</label>
+                <input 
+                    type="file" 
+                    id="file" 
+                    name="file" 
+                    class="form-control"
+                    accept=".json,.csv"
+                    required
+                    style="padding: 10px; border: 2px dashed #ddd; background-color: #f8f9fa;"
+                >
+                <small class="form-text" style="color: #666; margin-top: 5px; display: block;">
+                    Seleccione un archivo .json o .csv para importar tareas
+                </small>
+            </div>
+
+            <div style="background-color: #f0f8ff; padding: 15px; border-radius: 6px; margin: 20px 0; border-left: 3px solid #2196f3;">
+                <h4 style="margin-top: 0; color: #1976d2;">⚠️ Importante:</h4>
+                <ul style="color: #37474f; margin: 10px 0; line-height: 1.8;">
+                    <li>Las tareas se <strong>agregarán</strong> al proyecto, no se eliminarán las existentes</li>
+                    <li>El orden de las tareas se respetará según el archivo</li>
+                    <li>Las tareas importadas <strong>NO</strong> estarán programadas en el calendario automáticamente</li>
+                    <li>Verifique que el archivo tenga el formato correcto antes de importar</li>
+                </ul>
+            </div>
+
+            <div class="form-actions" style="display: flex; gap: 10px; margin-top: 30px;">
+                <button type="submit" class="btn btn-primary" style="flex: 1;">
+                    📥 Importar Tareas
+                </button>
+                <a href="{% url 'tasks:project_detail' pk=project.pk %}" class="btn btn-secondary" style="flex: 1;">
+                    Cancelar
+                </a>
+            </div>
+        </form>
+
+        <div style="margin-top: 30px; padding-top: 20px; border-top: 2px solid #e9ecef;">
+            <h4 style="color: #2c3e50;">📋 Plantilla CSV de ejemplo:</h4>
+            <div style="background-color: #f8f9fa; padding: 15px; border-radius: 6px; font-family: monospace; font-size: 0.85rem; overflow-x: auto;">
+                <pre style="margin: 0; white-space: pre-wrap;">Título,Descripción,Estado,Prioridad,Orden,Fecha Inicio Estimada,Fecha Fin Estimada,Notas
+Tarea de ejemplo,Esta es una tarea de prueba,Pendiente,Media,1,2024-12-05,2024-12-10,Notas adicionales
+Segunda tarea,Otra tarea,En Progreso,Alta,2,2024-12-06,2024-12-12,</pre>
+            </div>
+            <p style="color: #666; margin-top: 10px; font-size: 0.9rem;">
+                <strong>Estados válidos:</strong> Pendiente, En Progreso, Completada, Cancelada<br>
+                <strong>Prioridades válidas:</strong> Baja, Media, Alta, Urgente
+            </p>
+        </div>
+    </div>
+</div>
+
+<style>
+.info-box h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.form-group input[type="file"]:hover {
+    border-color: #3498db;
+    background-color: #ffffff;
+}
+
+.btn {
+    text-align: center;
+    text-decoration: none;
+    display: inline-block;
+}
+</style>
+{% endblock %}

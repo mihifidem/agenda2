@@ -1,0 +1,889 @@
+{% extends 'base.html' %}
+
+{% block title %}Calendario Semanal - Semana {{ week_of_year }} - Agenda Project{% endblock %}
+
+{% block content %}
+<style>
+    .calendar-week-view {
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+    
+    .week-header-wrapper {
+        background: white;
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    .week-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+    
+    .week-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #667eea;
+        margin: 0;
+        text-align: center;
+    }
+    
+    .week-range-text {
+        text-align: center;
+        color: #6b7280;
+        font-size: 1.1rem;
+        font-weight: 500;
+        margin-top: 10px;
+    }
+    
+    .nav-btn {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        padding: 12px 24px;
+        border-radius: 25px;
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    }
+    
+    .nav-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+    }
+    
+    .header-btns {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin-top: 15px;
+        flex-wrap: wrap;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    
+    .stat-box {
+        background: white;
+        padding: 20px;
+        border-radius: 15px;
+        text-align: center;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        transition: transform 0.3s ease;
+    }
+    
+    .stat-box:hover {
+        transform: translateY(-5px);
+    }
+    
+    .stat-box.total { border-left: 5px solid #667eea; }
+    .stat-box.pending { border-left: 5px solid #fbbf24; }
+    .stat-box.progress { border-left: 5px solid #3b82f6; }
+    .stat-box.completed { border-left: 5px solid #10b981; }
+    
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #1f2937;
+        display: block;
+    }
+    
+    .stat-text {
+        font-size: 0.9rem;
+        color: #6b7280;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    
+    .week-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 15px;
+    }
+    
+    .day-column {
+        background: white;
+        border-radius: 15px;
+        padding: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+    }
+    
+    .day-column.today-col {
+        background: linear-gradient(135deg, #fef3c7, #fde68a);
+        border: 3px solid #f59e0b;
+        box-shadow: 0 0 30px rgba(245, 158, 11, 0.5);
+        animation: glow 2s infinite;
+    }
+    
+    @keyframes glow {
+        0%, 100% { box-shadow: 0 0 30px rgba(245, 158, 11, 0.5); }
+        50% { box-shadow: 0 0 45px rgba(245, 158, 11, 0.7); }
+    }
+    
+    .day-column.weekend-col {
+        background: linear-gradient(135deg, #e0f2fe, #bae6fd);
+        border: 2px solid #0ea5e9;
+    }
+    
+    .day-column:hover {
+        transform: translateY(-5px);
+    }
+    
+    .day-col-header {
+        text-align: center;
+        padding-bottom: 15px;
+        border-bottom: 3px solid #e5e7eb;
+        margin-bottom: 15px;
+    }
+    
+    .day-column.today-col .day-col-header {
+        border-bottom-color: #f59e0b;
+    }
+    
+    .day-column.weekend-col .day-col-header {
+        border-bottom-color: #0ea5e9;
+    }
+    
+    .day-name-text {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: #1f2937;
+        display: block;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    
+    .day-column.today-col .day-name-text {
+        color: #f59e0b;
+    }
+    
+    .day-date-text {
+        font-size: 1rem;
+        color: #6b7280;
+        font-weight: 500;
+    }
+    
+    .task-count-tag {
+        display: inline-block;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        margin-top: 8px;
+    }
+    
+    .day-column.today-col .task-count-tag {
+        background: linear-gradient(135deg, #f59e0b, #f97316);
+    }
+    
+    .no-tasks-msg {
+        text-align: center;
+        color: #9ca3af;
+        font-style: italic;
+        padding: 20px;
+    }
+    
+    .day-tasks-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .task-card {
+        background: #f9fafb;
+        border-radius: 10px;
+        padding: 12px;
+        border-left: 4px solid #9ca3af;
+        transition: all 0.3s ease;
+    }
+    
+    .task-card:hover {
+        transform: translateX(5px);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        cursor: move;
+    }
+    
+    .task-card.dragging {
+        opacity: 0.5;
+        transform: scale(0.95);
+    }
+    
+    .day-column.drag-over {
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+        border: 3px dashed #667eea;
+    }
+    
+    .task-card.status-pending { border-left-color: #fbbf24; background: #fffbeb; }
+    .task-card.status-in-progress { border-left-color: #3b82f6; background: #eff6ff; }
+    .task-card.status-completed { border-left-color: #10b981; background: #f0fdf4; }
+    .task-card.status-cancelled { border-left-color: #ef4444; background: #fef2f2; }
+    
+    .task-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    
+    .category-badge {
+        padding: 4px 12px;
+        border-radius: 15px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: white;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    
+    .task-time-badge {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #1f2937;
+    }
+    
+    .priority-icon {
+        font-size: 1.2rem;
+    }
+    
+    .task-title-link {
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: #1f2937;
+        text-decoration: none;
+        display: block;
+        margin-bottom: 8px;
+    }
+    
+    .task-title-link:hover {
+        color: #667eea;
+    }
+    
+    .task-desc {
+        font-size: 0.9rem;
+        color: #6b7280;
+        margin-bottom: 8px;
+        line-height: 1.4;
+    }
+    
+    .task-meta-row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+    }
+    
+    .status-tag {
+        background: #e5e7eb;
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    
+    .end-time-tag {
+        font-size: 0.85rem;
+        color: #6b7280;
+    }
+    
+    .contacts-tag {
+        font-size: 0.85rem;
+        color: #6b7280;
+    }
+    
+    .task-actions-row {
+        display: flex;
+        gap: 8px;
+    }
+    
+    .mini-btn {
+        padding: 5px 12px;
+        border-radius: 15px;
+        text-decoration: none;
+        font-size: 0.85rem;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+    
+    .mini-btn.edit {
+        background: #fef3c7;
+        color: #f59e0b;
+    }
+    
+    .mini-btn.view {
+        background: #dbeafe;
+        color: #3b82f6;
+    }
+    
+    .mini-btn:hover {
+        transform: scale(1.05);
+    }
+    
+    .actions-bar {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        margin-top: 20px;
+        flex-wrap: wrap;
+    }
+    
+    .action-btn {
+        padding: 12px 25px;
+        border-radius: 25px;
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+    }
+    
+    .action-btn.primary {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+    }
+    
+    .action-btn.secondary {
+        background: white;
+        color: #667eea;
+        border-color: #667eea;
+    }
+    
+    .action-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+    }
+    
+    .legend-box {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-top: 20px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    .legend-title {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 15px;
+    }
+    
+    .legend-row {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+    
+    .legend-entry {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .legend-square {
+        width: 20px;
+        height: 20px;
+        border-radius: 5px;
+    }
+    
+    .legend-square.pending { background: #fbbf24; }
+    .legend-square.progress { background: #3b82f6; }
+    .legend-square.completed { background: #10b981; }
+    .legend-square.cancelled { background: #ef4444; }
+    
+    @media (max-width: 768px) {
+        .week-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="calendar-week-view">
+    <div class="week-header-wrapper">
+        <div class="week-nav">
+            <a href="?date={{ previous_week_date }}" class="nav-btn">
+                ← Semana Anterior
+            </a>
+            <h2 class="week-title">📅 Semana {{ week_of_year }} - {{ month_name }}</h2>
+            <a href="?date={{ next_week_date }}" class="nav-btn">
+                Semana Siguiente →
+            </a>
+        </div>
+        
+        <p class="week-range-text">{{ monday|date:"d/m/Y" }} - {{ sunday|date:"d/m/Y" }}</p>
+        
+        <div class="header-btns">
+            {% if not is_current_week %}
+                <a href="{% url 'tasks:calendar_week' %}" class="nav-btn">🔄 Ir a Semana Actual</a>
+            {% endif %}
+            <a href="{% url 'tasks:calendar_month' %}" class="nav-btn">📆 Vista Mensual</a>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-box total">
+            <span class="stat-value">{{ total_tasks }}</span>
+            <span class="stat-text">Total de Tareas</span>
+        </div>
+        <div class="stat-box pending">
+            <span class="stat-value">{{ pending_tasks }}</span>
+            <span class="stat-text">Pendientes</span>
+        </div>
+        <div class="stat-box progress">
+            <span class="stat-value">{{ in_progress_tasks }}</span>
+            <span class="stat-text">En Progreso</span>
+        </div>
+        <div class="stat-box completed">
+            <span class="stat-value">{{ completed_tasks }}</span>
+            <span class="stat-text">Completadas</span>
+        </div>
+    </div>
+
+    <div class="week-grid">
+        {% for day in week_days %}
+            <div class="day-column {% if day.is_today %}today-col{% endif %} {% if day.is_weekend %}weekend-col{% endif %}"
+                 data-date="{{ day.date|date:'Y-m-d' }}"
+                 ondrop="dropTask(event)" 
+                 ondragover="allowDrop(event)"
+                 ondragenter="highlightDay(event)"
+                 ondragleave="unhighlightDay(event)">
+                <div class="day-col-header">
+                    <span class="day-name-text">
+                        {% if day.is_today %}📍 {% endif %}{{ day.day_name }}
+                    </span>
+                    <span class="day-date-text">{{ day.date|date:"d/m" }}</span>
+                    {% if day.task_count > 0 %}
+                        <div class="task-count-tag">{{ day.task_count }} tarea{{ day.task_count|pluralize }}</div>
+                    {% else %}
+                        <div class="task-count-tag" style="background: #9ca3af;">Sin tareas</div>
+                    {% endif %}
+                </div>
+
+                <div class="day-tasks-list">
+                    {% if day.tasks %}
+                        {% for task in day.tasks %}
+                            <div class="task-card-compact {{ task.get_status_display_class }}"
+                                 draggable="true"
+                                 data-task-id="{{ task.pk }}"
+                                 data-task-date="{{ task.start_datetime|date:'Y-m-d' }}"
+                                 data-detail-url="{% url 'tasks:task_detail' task.pk %}"
+                                 title="Arrastra para mover a otro día - Click para ver detalles">
+                                <div class="task-compact-header">
+                                    <div class="task-compact-badges">
+                                        <span class="task-id-badge">#{{ task.pk }}</span>
+                                        {% if task.category %}
+                                            <span class="category-badge-mini" style="background-color: {{ task.category.color }};">
+                                                {{ task.category.short_code }}
+                                            </span>
+                                        {% endif %}
+                                        {% if task.start_datetime %}
+                                            <span class="time-badge-mini">⏰ {{ task.start_datetime|date:"H:i" }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <span class="priority-icon-mini">
+                                        {% if task.priority == 'urgent' %}🔴{% elif task.priority == 'high' %}🟠{% elif task.priority == 'medium' %}🟡{% else %}🟢{% endif %}
+                                    </span>
+                                </div>
+                                
+                                <h4 class="task-title-compact">
+                                    {{ task.title|truncatewords:6 }}
+                                </h4>
+                                
+                                {% if task.contacts.all %}
+                                    <div class="contacts-mini">
+                                        <span>👥 {{ task.contacts.count }}</span>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="no-tasks-msg">
+                            <p>📭 No hay tareas programadas</p>
+        </div>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="actions-bar">
+        <a href="{% url 'tasks:task_list' %}" class="action-btn secondary">📋 Ver Lista</a>
+        <a href="{% url 'tasks:task_create' %}" class="action-btn primary">➕ Nueva Tarea</a>
+        <a href="{% url 'tasks:category_list' %}" class="action-btn secondary">🏷️ Categorías</a>
+        <a href="{% url 'tasks:calendar_day' %}" class="action-btn secondary">📅 Vista Diaria</a>
+    </div>
+
+    <div class="legend-box">
+        <h4 class="legend-title">📊 Leyenda de Estados</h4>
+        <div class="legend-row">
+            <div class="legend-entry">
+                <span class="legend-square pending"></span>
+                <span>Pendiente</span>
+            </div>
+            <div class="legend-entry">
+                <span class="legend-square progress"></span>
+                <span>En Progreso</span>
+            </div>
+            <div class="legend-entry">
+                <span class="legend-square completed"></span>
+                <span>Completada</span>
+            </div>
+            <div class="legend-entry">
+                <span class="legend-square cancelled"></span>
+                <span>Cancelada</span>
+            </div>
+            <div class="legend-entry">
+                <span>🔴 Urgente | 🟠 Alta | 🟡 Media | 🟢 Baja</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <div class="calendar-header">
+        <div class="calendar-navigation">
+            <a href="?date={{ previous_week_date }}" class="btn btn-secondary">
+                ← Semana Anterior
+            </a>
+            <h2>Semana {{ week_of_year }} - {{ month_name }}</h2>
+            <a href="?date={{ next_week_date }}" class="btn btn-secondary">
+                Semana Siguiente →
+            </a>
+        </div>
+        
+        <div class="header-actions">
+            {% if not is_current_week %}
+                <a href="{% url 'tasks:calendar_week' %}" class="btn btn-primary">Ir a Semana Actual</a>
+            {% endif %}
+            <a href="{% url 'tasks:calendar_month' %}" class="btn btn-secondary">Vista Mensual</a>
+        </div>
+    </div>
+
+    <div class="week-range">
+        <p>{{ monday|date:"d/m/Y" }} - {{ sunday|date:"d/m/Y" }}</p>
+    </div>
+
+    <div class="calendar-stats">
+        <div class="stat-card">
+            <span class="stat-number">{{ total_tasks }}</span>
+            <span class="stat-label">Total de Tareas</span>
+        </div>
+        <div class="stat-card stat-pending">
+            <span class="stat-number">{{ pending_tasks }}</span>
+            <span class="stat-label">Pendientes</span>
+        </div>
+        <div class="stat-card stat-progress">
+            <span class="stat-number">{{ in_progress_tasks }}</span>
+            <span class="stat-label">En Progreso</span>
+        </div>
+        <div class="stat-card stat-completed">
+            <span class="stat-number">{{ completed_tasks }}</span>
+            <span class="stat-label">Completadas</span>
+        </div>
+    </div>
+
+    <div class="week-view">
+        {% for day in week_days %}
+            <div class="week-day {% if day.is_today %}today{% endif %} {% if day.is_weekend %}weekend{% endif %} {% if day.task_count > 0 %}has-tasks{% endif %}">
+                <div class="week-day-header">
+                    <div class="day-info">
+                        <span class="day-name">{{ day.day_name }}</span>
+                        <span class="day-date">{{ day.date|date:"d/m" }}</span>
+                    </div>
+                    {% if day.task_count > 0 %}
+                        <span class="task-count-badge">{{ day.task_count }} tarea{{ day.task_count|pluralize }}</span>
+                    {% else %}
+                        <span class="no-tasks-text">Sin tareas</span>
+                    {% endif %}
+                </div>
+
+                <div class="week-day-tasks">
+                    {% if day.tasks %}
+                        {% for task in day.tasks %}
+                            <div class="week-task-item {{ task.get_status_display_class }}">
+                                <div class="task-item-header">
+                                    {% if task.category %}
+                                        <span class="task-category-badge-mini" style="background-color: {{ task.category.color }};">
+                                            {{ task.category.short_code }}
+                                        </span>
+                                    {% endif %}
+                                    {% if task.start_datetime %}
+                                        <span class="task-time-large">{{ task.start_datetime|date:"H:i" }}</span>
+                                    {% endif %}
+                                    <span class="task-priority-icon priority-{{ task.priority }}">
+                                        {% if task.priority == 'urgent' %}🔴{% elif task.priority == 'high' %}🟠{% elif task.priority == 'medium' %}🟡{% else %}🟢{% endif %}
+                                    </span>
+                                </div>
+                                
+                                <h4 class="task-item-title">
+                                    <a href="{% url 'tasks:task_detail' task.pk %}">{{ task.title }}</a>
+                                </h4>
+                                
+                                {% if task.description %}
+                                    <p class="task-item-description">{{ task.description|truncatewords:15 }}</p>
+                                {% endif %}
+                                
+                                <div class="task-item-meta">
+                                    <span class="task-status-text">{{ task.get_status_display }}</span>
+                                    {% if task.end_datetime %}
+                                        <span class="task-end-time">🏁 {{ task.end_datetime|date:"H:i" }}</span>
+                                    {% endif %}
+                                </div>
+                                
+                                {% if task.contacts.all %}
+                                    <div class="task-contacts-mini">
+                                        <span class="contacts-icon-mini">👥</span>
+                                        <span class="contacts-count">{{ task.contacts.count }} contacto{{ task.contacts.count|pluralize }}</span>
+                                    </div>
+                                {% endif %}
+                                
+                                <div class="task-item-actions">
+                                    <a href="{% url 'tasks:task_update' task.pk %}" class="btn-mini btn-edit">✏️</a>
+                                    <a href="{% url 'tasks:task_detail' task.pk %}" class="btn-mini btn-view">👁️</a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="no-tasks-placeholder">
+                            <p>No hay tareas programadas</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="calendar-actions">
+        <a href="{% url 'tasks:task_list' %}" class="btn btn-secondary">Ver Lista de Tareas</a>
+        <a href="{% url 'tasks:task_create' %}" class="btn btn-primary">+ Nueva Tarea</a>
+        <a href="{% url 'tasks:category_list' %}" class="btn btn-secondary">Gestionar Categorías</a>
+    </div>
+
+    <div class="calendar-legend">
+        <h4>Leyenda:</h4>
+        <div class="legend-items">
+            <div class="legend-item">
+                <span class="legend-color status-pending"></span>
+                <span>Pendiente</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-color status-in-progress"></span>
+                <span>En Progreso</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-color status-completed"></span>
+                <span>Completada</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-color status-cancelled"></span>
+                <span>Cancelada</span>
+            </div>
+            <div class="legend-item">
+                <span>🔴 Urgente</span>
+                <span>🟠 Alta</span>
+                <span>🟡 Media</span>
+                <span>🟢 Baja</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<style>
+    .toast {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        background: white;
+        padding: 15px 25px;
+        border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        z-index: 9999;
+        display: none;
+        animation: slideIn 0.3s ease-out;
+    }
+    
+    .toast.success {
+        border-left: 5px solid #10b981;
+    }
+    
+    .toast.error {
+        border-left: 5px solid #ef4444;
+    }
+    
+    @keyframes slideIn {
+        from {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+</style>
+
+<script>
+    let draggedTask = null;
+    let isDragging = false;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const tasks = document.querySelectorAll('.task-card-compact[draggable="true"]');
+        tasks.forEach(task => {
+            task.addEventListener('dragstart', dragStart);
+            task.addEventListener('dragend', dragEnd);
+            task.addEventListener('click', handleTaskClick);
+        });
+    });
+
+    function handleTaskClick(e) {
+        if (!isDragging) {
+            const detailUrl = this.getAttribute('data-detail-url');
+            if (detailUrl) {
+                window.location.href = detailUrl;
+            }
+        }
+        isDragging = false;
+    }
+
+    function dragStart(e) {
+        draggedTask = this;
+        isDragging = true;
+        this.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/html', this.innerHTML);
+    }
+
+    function dragEnd(e) {
+        this.classList.remove('dragging');
+        setTimeout(() => { isDragging = false; }, 100);
+    }
+
+    function allowDrop(e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+    }
+
+    function highlightDay(e) {
+        let target = e.target;
+        while (target && !target.classList.contains('day-column')) {
+            target = target.parentElement;
+        }
+        if (target && target.classList.contains('day-column')) {
+            target.classList.add('drag-over');
+        }
+    }
+
+    function unhighlightDay(e) {
+        let target = e.target;
+        while (target && !target.classList.contains('day-column')) {
+            target = target.parentElement;
+        }
+        if (target && target.classList.contains('day-column')) {
+            target.classList.remove('drag-over');
+        }
+    }
+
+    function dropTask(e) {
+        e.preventDefault();
+        let dropTarget = e.target;
+        while (dropTarget && !dropTarget.classList.contains('day-column')) {
+            dropTarget = dropTarget.parentElement;
+        }
+        if (!dropTarget) return;
+        dropTarget.classList.remove('drag-over');
+        if (!draggedTask) return;
+        const taskId = draggedTask.getAttribute('data-task-id');
+        const newDate = dropTarget.getAttribute('data-date');
+        const oldDate = draggedTask.getAttribute('data-task-date');
+        if (newDate === oldDate) return;
+        updateTaskDate(taskId, newDate, draggedTask, dropTarget);
+    }
+
+    function updateTaskDate(taskId, newDate, taskElement, targetDay) {
+        showToast('Moviendo tarea...', 'info');
+        fetch(`/tasks/api/move-task/${taskId}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ new_date: newDate })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const taskList = targetDay.querySelector('.day-tasks-list');
+                if (taskList) {
+                    taskList.appendChild(taskElement);
+                }
+                taskElement.setAttribute('data-task-date', newDate);
+                updateTaskCounts();
+                showToast('✅ Tarea movida exitosamente', 'success');
+            } else {
+                showToast('❌ Error: ' + (data.error || 'No se pudo mover la tarea'), 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('❌ Error al mover la tarea', 'error');
+        });
+    }
+
+    function updateTaskCounts() {
+        document.querySelectorAll('.day-column').forEach(day => {
+            const taskList = day.querySelector('.day-tasks-list');
+            const countBadge = day.querySelector('.task-count-tag');
+            const taskCount = taskList ? taskList.querySelectorAll('.task-card-compact').length : 0;
+            if (countBadge) {
+                if (taskCount > 0) {
+                    countBadge.textContent = taskCount + ' tarea' + (taskCount !== 1 ? 's' : '');
+                    countBadge.style.background = '';
+                } else {
+                    countBadge.textContent = 'Sin tareas';
+                    countBadge.style.background = '#9ca3af';
+                }
+            }
+        });
+    }
+
+    function showToast(message, type = 'info') {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.className = 'toast ' + type;
+        toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 3000);
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

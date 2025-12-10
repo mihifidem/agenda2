@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Inicio - Agenda Project{% endblock %}
+
+{% block content %}
+<div class="home-container">
+    <h2>Bienvenido a Agenda Project</h2>
+    <p>Sistema de gestión integral con múltiples módulos.</p>
+
+    {% if user.is_authenticated %}
+        <div class="dashboard">
+            <h3>Panel de Control</h3>
+            <div class="modules">
+                <a href="{% url 'tasks:task_list' %}" style="text-decoration: none; color: inherit;">
+                    <div class="module-card">
+                        <h4>📋 Tareas</h4>
+                        <p>Gestiona tus tareas pendientes</p>
+                    </div>
+                </a>
+                <a href="{% url 'contacts:contact_list' %}" style="text-decoration: none; color: inherit;">
+                    <div class="module-card">
+                        <h4>📇 Contactos</h4>
+                        <p>Administra tus contactos</p>
+                    </div>
+                </a>
+                <a href="{% url 'tasks:calendar_month' %}" style="text-decoration: none; color: inherit;">
+                    <div class="module-card">
+                        <h4>📅 Calendario</h4>
+                        <p>Vista de calendario</p>
+                    </div>
+                </a>
+                <a href="{% url 'tasks:project_list' %}" style="text-decoration: none; color: inherit;">
+                    <div class="module-card">
+                        <h4>📁 Proyectos</h4>
+                        <p>Gestiona tus proyectos</p>
+                    </div>
+                </a>
+                <a href="{% url 'tasks:backup_dashboard' %}" style="text-decoration: none; color: inherit;">
+                    <div class="module-card">
+                        <h4>💾 Backup</h4>
+                        <p>Respaldo y restauración</p>
+                    </div>
+                </a>
+                <div class="module-card" style="opacity: 0.5;">
+                    <h4>💊 Medicamentos</h4>
+                    <p>Control de medicación</p>
+                </div>
+                <div class="module-card" style="opacity: 0.5;">
+                    <h4>🤖 Asistente</h4>
+                    <p>Asistente personal</p>
+                </div>
+                <div class="module-card" style="opacity: 0.5;">
+                    <h4>💬 WhatsApp</h4>
+                    <p>Integración WhatsApp</p>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="welcome-message">
+            <p>Por favor, inicia sesión para acceder al sistema.</p>
+            <a href="{% url 'accounts:login' %}" class="btn btn-primary">Iniciar Sesión</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

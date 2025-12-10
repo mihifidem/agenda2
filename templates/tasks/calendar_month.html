@@ -1,0 +1,905 @@
+{% extends 'base.html' %}
+
+{% block title %}Calendario - {{ month_name }} - Agenda Project{% endblock %}
+
+{% block content %}
+<style>
+    .calendar-month-view {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 15px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 15px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+    
+    .month-header-wrapper {
+        background: white;
+        border-radius: 12px;
+        padding: 12px 20px;
+        margin-bottom: 15px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    .month-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+    
+    .month-title {
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: #667eea;
+        text-align: center;
+        margin: 0;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    
+    .nav-btn {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        padding: 8px 16px;
+        border-radius: 20px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    }
+    
+    .nav-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+    }
+    
+    .today-btn {
+        background: linear-gradient(135deg, #f093fb, #f5576c);
+        display: inline-block;
+        margin-top: 10px;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+    
+    .stat-box {
+        background: white;
+        padding: 10px 15px;
+        border-radius: 10px;
+        text-align: center;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        transition: transform 0.3s ease;
+    }
+    
+    .stat-box:hover {
+        transform: translateY(-5px);
+    }
+    
+    .stat-box.total { border-left: 4px solid #667eea; }
+    .stat-box.pending { border-left: 4px solid #fbbf24; }
+    .stat-box.progress { border-left: 4px solid #3b82f6; }
+    .stat-box.completed { border-left: 4px solid #10b981; }
+    
+    .stat-value {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #1f2937;
+        display: block;
+    }
+    
+    .stat-text {
+        font-size: 0.75rem;
+        color: #6b7280;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .calendar-wrapper {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    .weekday-row {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+    
+    .weekday-cell {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        padding: 10px;
+        text-align: center;
+        font-weight: 700;
+        border-radius: 8px;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 0.5px;
+    }
+    
+    .days-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 10px;
+        align-items: start; /* Alinear al inicio para evitar desplazamientos */
+    }
+    
+    .day-cell {
+        background: #f9fafb;
+        border: 2px solid #e5e7eb;
+        border-radius: 10px;
+        height: 120px; /* Altura fija en lugar de min-height */
+        padding: 10px 10px 10px 18px; /* Espacio a la izquierda para la banda */
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden; /* Ocultar contenido que sobrepasa */
+    }
+    
+    /* Banda lateral de tiempo */
+    .time-band {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 6px;
+        height: 100%;
+        background: 
+            repeating-linear-gradient(
+                to bottom,
+                #f3f4f6 0%,
+                #f3f4f6 4.16%,
+                #e5e7eb 4.16%,
+                #e5e7eb 4.17%
+            );
+        border-radius: 10px 0 0 10px;
+        overflow: visible;
+        z-index: 5;
+    }
+    
+    /* Marcadores de hora (8am, 12pm, 4pm, 8pm) */
+    .time-band::before {
+        content: '';
+        position: absolute;
+        width: 8px;
+        height: 2px;
+        background: #000000;
+        left: 0;
+        top: 33.33%; /* 8am */
+        opacity: 0.6;
+        box-shadow: 0 0 2px rgba(0,0,0,0.3);
+    }
+    
+    .time-band::after {
+        content: '';
+        position: absolute;
+        width: 8px;
+        height: 2px;
+        background: #000000;
+        left: 0;
+        top: 50%; /* 12pm */
+        opacity: 0.6;
+        box-shadow: 0 0 2px rgba(0,0,0,0.3);
+    }
+    
+    .day-cell::before {
+        content: '';
+        position: absolute;
+        width: 8px;
+        height: 2px;
+        background: #000000;
+        left: 0;
+        top: 66.67%; /* 4pm (16:00) */
+        opacity: 0.6;
+        z-index: 6;
+        box-shadow: 0 0 2px rgba(0,0,0,0.3);
+    }
+    
+    .day-cell::after {
+        content: '';
+        position: absolute;
+        width: 8px;
+        height: 2px;
+        background: #000000;
+        left: 0;
+        top: 83.33%; /* 8pm (20:00) */
+        opacity: 0.6;
+        z-index: 6;
+        box-shadow: 0 0 2px rgba(0,0,0,0.3);
+    }
+    
+    .time-slot {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        transition: all 0.2s ease;
+        cursor: pointer;
+        box-shadow: inset 0 1px 2px rgba(0,0,0,0.1);
+    }
+    
+    .time-slot.occupied {
+        opacity: 0.9;
+        border-right: 2px solid rgba(255, 255, 255, 0.5);
+    }
+    
+    .day-cell:hover .time-slot {
+        width: 10px;
+    }
+    
+    .day-cell:hover .time-band {
+        width: 10px;
+    }
+    
+    .time-slot:hover {
+        opacity: 1;
+        width: 15px !important;
+        z-index: 10;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    
+    .day-cell.empty { background: #f3f4f6; opacity: 0.5; }
+    
+    .day-cell.current-day {
+        background: linear-gradient(135deg, #fef3c7, #fde68a);
+        border: 3px solid #f59e0b;
+        box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { box-shadow: 0 0 20px rgba(245, 158, 11, 0.4); }
+        50% { box-shadow: 0 0 30px rgba(245, 158, 11, 0.6); }
+    }
+    
+    .day-cell.has-tasks:not(.current-day) {
+        background: white;
+        border-color: #667eea;
+    }
+    
+    /* Expandir al pasar el mouse */
+    .day-cell:hover {
+        transform: scale(1.08) translateZ(10px);
+        box-shadow: 0 15px 40px rgba(102, 126, 234, 0.3);
+        z-index: 100;
+        height: auto; /* Permitir expansión */
+        max-height: 500px; /* Límite razonable */
+        overflow: visible; /* Mostrar todo el contenido */
+        background: white; /* Fondo blanco al expandir */
+    }
+    
+    .day-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+    
+    .day-num {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #1f2937;
+    }
+    
+    .day-cell.current-day .day-num {
+        color: #f59e0b;
+        font-size: 1.6rem;
+    }
+    
+    .tasks-count {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+    
+    .day-cell.current-day .tasks-count {
+        background: linear-gradient(135deg, #f59e0b, #f97316);
+    }
+    
+    .task-list {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        max-height: 60px; /* Limitar altura para que no expanda el día */
+        overflow: hidden; /* Ocultar tareas extras */
+    }
+    
+    /* Mostrar todas las tareas al hacer hover */
+    .day-cell:hover .task-list {
+        max-height: none;
+        overflow: visible;
+    }
+    
+    .task-mini {
+        background: #f3f4f6;
+        padding: 6px 8px;
+        border-radius: 6px;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.2s ease;
+        border-left: 3px solid #9ca3af;
+    }
+    
+    .task-mini:hover {
+        background: #e5e7eb;
+        transform: translateX(3px);
+        cursor: move;
+    }
+    
+    .task-mini.dragging {
+        opacity: 0.5;
+        transform: scale(0.95);
+    }
+    
+    .day-cell.drag-over {
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2));
+        border: 2px dashed #667eea;
+        transform: scale(1.02);
+    }
+    
+    .task-mini.status-pending { border-left-color: #fbbf24; }
+    .task-mini.status-in-progress { border-left-color: #3b82f6; }
+    .task-mini.status-completed { border-left-color: #10b981; }
+    .task-mini.status-cancelled { border-left-color: #ef4444; }
+    
+    .task-link {
+        margin-left: auto;
+        font-size: 0.8rem;
+        text-decoration: none;
+        opacity: 0;
+        transition: opacity 0.2s;
+    }
+    
+    .task-mini:hover .task-link {
+        opacity: 1;
+    }
+    
+    .category-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+    
+    .task-hour {
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: #4b5563;
+    }
+    
+    .task-name {
+        font-size: 0.75rem;
+        color: #1f2937;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    
+    /* Indicador de más tareas */
+    .more-tasks-indicator {
+        text-align: center;
+        padding: 5px;
+        font-size: 0.7rem;
+        color: #667eea;
+        font-weight: 600;
+        background: #e0e7ff;
+        border-radius: 5px;
+        margin-top: 5px;
+        cursor: pointer;
+        display: none; /* Se mostrará con JavaScript si hay tareas ocultas */
+    }
+    
+    .day-cell:hover .more-tasks-indicator {
+        display: none; /* Ocultar al expandir */
+    }
+    
+    /* Tooltip para banda de tiempo */
+    .time-band-tooltip {
+        position: absolute;
+        left: 15px;
+        background: rgba(0, 0, 0, 0.9);
+        color: white;
+        padding: 4px 8px;
+        border-radius: 5px;
+        font-size: 0.7rem;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s;
+        z-index: 1000;
+    }
+    
+    .time-slot:hover .time-band-tooltip {
+        opacity: 1;
+    }
+    
+    .actions-bar {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        margin-top: 20px;
+        flex-wrap: wrap;
+    }
+    
+    .action-btn {
+        padding: 12px 25px;
+        border-radius: 25px;
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+    }
+    
+    .action-btn.primary {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+    }
+    
+    .action-btn.secondary {
+        background: white;
+        color: #667eea;
+        border-color: #667eea;
+    }
+    
+    .action-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+    }
+    
+    .legend-box {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-top: 20px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    .legend-title {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 15px;
+    }
+    
+    .legend-row {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+    
+    .legend-entry {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .legend-square {
+        width: 20px;
+        height: 20px;
+        border-radius: 5px;
+    }
+    
+    .legend-square.pending { background: #fbbf24; }
+    .legend-square.progress { background: #3b82f6; }
+    .legend-square.completed { background: #10b981; }
+    .legend-square.cancelled { background: #ef4444; }
+    
+    .toast {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        background: white;
+        padding: 15px 25px;
+        border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        z-index: 9999;
+        display: none;
+        animation: slideIn 0.3s ease-out;
+    }
+    
+    .toast.success {
+        border-left: 5px solid #10b981;
+    }
+    
+    .toast.error {
+        border-left: 5px solid #ef4444;
+    }
+    
+    @keyframes slideIn {
+        from {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+</style>
+
+<div class="calendar-month-view">
+    <div class="month-header-wrapper">
+        <div class="month-nav">
+            <a href="?year={{ prev_year }}&month={{ prev_month }}" class="nav-btn">
+                ← {{ prev_month }}/{{ prev_year }}
+            </a>
+            <h2 class="month-title">{{ month_name }}</h2>
+            <a href="?year={{ next_year }}&month={{ next_month }}" class="nav-btn">
+                {{ next_month }}/{{ next_year }} →
+            </a>
+        </div>
+        
+        {% if not is_current_month %}
+            <div style="text-align: center;">
+                <a href="{% url 'tasks:calendar_month' %}" class="nav-btn today-btn">📅 Ir al Mes Actual</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-box total">
+            <span class="stat-value">{{ total_tasks }}</span>
+            <span class="stat-text">Total de Tareas</span>
+        </div>
+        <div class="stat-box pending">
+            <span class="stat-value">{{ pending_tasks }}</span>
+            <span class="stat-text">Pendientes</span>
+        </div>
+        <div class="stat-box progress">
+            <span class="stat-value">{{ in_progress_tasks }}</span>
+            <span class="stat-text">En Progreso</span>
+        </div>
+        <div class="stat-box completed">
+            <span class="stat-value">{{ completed_tasks }}</span>
+            <span class="stat-text">Completadas</span>
+        </div>
+    </div>
+
+    <div class="calendar-wrapper">
+        <div class="weekday-row">
+            {% for weekday in weekdays %}
+                <div class="weekday-cell">{{ weekday }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="days-grid">
+            {% for week in calendar %}
+                {% for day_info in week %}
+                    {% if day_info.is_other_month %}
+                        <div class="day-cell empty"></div>
+                    {% else %}
+                        <div class="day-cell {% if day_info.is_today %}current-day{% endif %} {% if day_info.task_count > 0 %}has-tasks{% endif %}"
+                             data-date="{{ day_info.date|date:'Y-m-d' }}"
+                             ondrop="dropTask(event)" 
+                             ondragover="allowDrop(event)"
+                             ondragenter="highlightDay(event)"
+                             ondragleave="unhighlightDay(event)">
+                            
+                            <!-- Banda lateral de tiempo -->
+                            <div class="time-band" data-day="{{ day_info.date|date:'Y-m-d' }}">
+                                {% for task in day_info.tasks %}
+                                    {% if task.start_datetime %}
+                                        {% with start_hour=task.start_datetime.hour start_minute=task.start_datetime.minute %}
+                                            {% with start_decimal=start_hour|add:start_minute|floatformat:2 %}
+                                                {% if task.end_datetime %}
+                                                    {% with end_hour=task.end_datetime.hour end_minute=task.end_datetime.minute %}
+                                                        {% widthratio start_minute 60 100 as start_percent_minute %}
+                                                        {% widthratio end_minute 60 100 as end_percent_minute %}
+                                                        <div class="time-slot occupied" 
+                                                             style="background-color: {{ task.category.color|default:'#9ca3af' }}; 
+                                                                    top: calc(({{ start_hour }} * 100% / 24) + ({{ start_minute }} * 100% / 1440)); 
+                                                                    height: calc((({{ end_hour }} - {{ start_hour }}) * 100% / 24) + (({{ end_minute }} - {{ start_minute }}) * 100% / 1440));"
+                                                             title="{{ task.title }} - {{ task.start_datetime|date:'H:i' }} a {{ task.end_datetime|date:'H:i' }}">
+                                                        </div>
+                                                    {% endwith %}
+                                                {% else %}
+                                                    <div class="time-slot occupied" 
+                                                         style="background-color: {{ task.category.color|default:'#9ca3af' }}; 
+                                                                top: calc(({{ start_hour }} * 100% / 24) + ({{ start_minute }} * 100% / 1440)); 
+                                                                height: 4.17%;"
+                                                         title="{{ task.title }} - {{ task.start_datetime|date:'H:i' }}">
+                                                    </div>
+                                                {% endif %}
+                                            {% endwith %}
+                                        {% endwith %}
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                            
+                            <div class="day-top">
+                                <span class="day-num">{{ day_info.day }}</span>
+                                {% if day_info.task_count > 0 %}
+                                    <span class="tasks-count">{{ day_info.task_count }}</span>
+                                {% endif %}
+                            </div>
+                            
+                            {% if day_info.tasks %}
+                                <div class="task-list">
+                                    {% for task in day_info.tasks %}
+                                        <div class="task-mini {{ task.get_status_display_class }}" 
+                                             draggable="true" 
+                                             data-task-id="{{ task.pk }}"
+                                             data-task-date="{{ task.start_datetime|date:'Y-m-d' }}"
+                                             title="{{ task.title }} - Arrastra para mover a otro día">
+                                            {% if task.category %}
+                                                <span class="category-dot" style="background-color: {{ task.category.color }};"></span>
+                                            {% endif %}
+                                            <span class="task-hour">
+                                                {% if task.start_datetime %}
+                                                    {{ task.start_datetime|date:"H:i" }}
+                                                {% else %}
+                                                    --:--
+                                                {% endif %}
+                                            </span>
+                                            <span class="task-name">{{ task.title|truncatechars:20 }}</span>
+                                            <a href="{% url 'tasks:task_detail' task.pk %}" class="task-link" onclick="event.stopPropagation()">🔍</a>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                                {% if day_info.task_count > 2 %}
+                                    <div class="more-tasks-indicator">
+                                        +{{ day_info.task_count|add:"-2" }} más... (pasa el cursor)
+                                    </div>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="actions-bar">
+        <a href="{% url 'tasks:task_list' %}" class="action-btn secondary">📋 Ver Lista</a>
+        <a href="{% url 'tasks:task_create' %}" class="action-btn primary">➕ Nueva Tarea</a>
+        <a href="{% url 'tasks:category_list' %}" class="action-btn secondary">🏷️ Categorías</a>
+        <a href="{% url 'tasks:calendar_week' %}" class="action-btn secondary">📅 Vista Semanal</a>
+    </div>
+
+    <div class="legend-box">
+        <h4 class="legend-title">📊 Leyenda</h4>
+        <div class="legend-row" style="margin-bottom: 15px;">
+            <div class="legend-entry">
+                <span class="legend-square pending"></span>
+                <span>Pendiente</span>
+            </div>
+            <div class="legend-entry">
+                <span class="legend-square progress"></span>
+                <span>En Progreso</span>
+            </div>
+            <div class="legend-entry">
+                <span class="legend-square completed"></span>
+                <span>Completada</span>
+            </div>
+            <div class="legend-entry">
+                <span class="legend-square cancelled"></span>
+                <span>Cancelada</span>
+            </div>
+        </div>
+        <div style="padding-top: 10px; border-top: 2px solid #e5e7eb;">
+            <p style="margin: 0 0 8px 0; font-weight: 600; color: #4b5563; font-size: 0.9rem;">
+                🕒 Banda de Tiempo (izquierda de cada día):
+            </p>
+            <p style="margin: 0; color: #6b7280; font-size: 0.85rem; line-height: 1.5;">
+                Muestra los intervalos horarios ocupados con el color de su categoría. 
+                <strong>Pasa el cursor</strong> para ver detalles y encontrar huecos libres fácilmente.
+            </p>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+    let draggedTask = null;
+
+    // Inicializar drag & drop en todas las tareas
+    document.addEventListener('DOMContentLoaded', function() {
+        const tasks = document.querySelectorAll('.task-mini[draggable="true"]');
+        tasks.forEach(task => {
+            task.addEventListener('dragstart', dragStart);
+            task.addEventListener('dragend', dragEnd);
+        });
+    });
+
+    function dragStart(e) {
+        draggedTask = this;
+        this.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/html', this.innerHTML);
+    }
+
+    function dragEnd(e) {
+        this.classList.remove('dragging');
+    }
+
+    function allowDrop(e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+    }
+
+    function highlightDay(e) {
+        if (e.target.classList.contains('day-cell') && !e.target.classList.contains('empty')) {
+            e.target.classList.add('drag-over');
+        }
+    }
+
+    function unhighlightDay(e) {
+        if (e.target.classList.contains('day-cell')) {
+            e.target.classList.remove('drag-over');
+        }
+    }
+
+    function dropTask(e) {
+        e.preventDefault();
+        
+        let dropTarget = e.target;
+        
+        // Buscar el día contenedor más cercano
+        while (dropTarget && !dropTarget.classList.contains('day-cell')) {
+            dropTarget = dropTarget.parentElement;
+        }
+        
+        if (!dropTarget || dropTarget.classList.contains('empty')) {
+            return;
+        }
+        
+        dropTarget.classList.remove('drag-over');
+        
+        if (!draggedTask) return;
+        
+        const taskId = draggedTask.getAttribute('data-task-id');
+        const newDate = dropTarget.getAttribute('data-date');
+        const oldDate = draggedTask.getAttribute('data-task-date');
+        
+        if (newDate === oldDate) {
+            return; // No hacer nada si es el mismo día
+        }
+        
+        // Llamar al servidor para actualizar la tarea
+        updateTaskDate(taskId, newDate, draggedTask, dropTarget);
+    }
+
+    function updateTaskDate(taskId, newDate, taskElement, targetDay) {
+        // Mostrar indicador de carga
+        showToast('Moviendo tarea...', 'info');
+        
+        fetch(`/tasks/api/move-task/${taskId}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                new_date: newDate
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Mover visualmente la tarea
+                const taskList = targetDay.querySelector('.task-list');
+                if (!taskList) {
+                    const newTaskList = document.createElement('div');
+                    newTaskList.className = 'task-list';
+                    targetDay.appendChild(newTaskList);
+                    newTaskList.appendChild(taskElement);
+                } else {
+                    taskList.appendChild(taskElement);
+                }
+                
+                // Actualizar el atributo data-task-date
+                taskElement.setAttribute('data-task-date', newDate);
+                
+                // Actualizar contadores
+                updateTaskCounts();
+                
+                showToast('✅ Tarea movida exitosamente', 'success');
+            } else {
+                showToast('❌ Error: ' + (data.error || 'No se pudo mover la tarea'), 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('❌ Error al mover la tarea', 'error');
+        });
+    }
+
+    function updateTaskCounts() {
+        // Actualizar contadores de tareas en cada día
+        document.querySelectorAll('.day-cell:not(.empty)').forEach(day => {
+            const taskList = day.querySelector('.task-list');
+            const countBadge = day.querySelector('.tasks-count');
+            const taskCount = taskList ? taskList.children.length : 0;
+            
+            if (taskCount > 0) {
+                day.classList.add('has-tasks');
+                if (countBadge) {
+                    countBadge.textContent = taskCount;
+                } else {
+                    const dayTop = day.querySelector('.day-top');
+                    const newBadge = document.createElement('span');
+                    newBadge.className = 'tasks-count';
+                    newBadge.textContent = taskCount;
+                    dayTop.appendChild(newBadge);
+                }
+            } else {
+                day.classList.remove('has-tasks');
+                if (countBadge) {
+                    countBadge.remove();
+                }
+                if (taskList) {
+                    taskList.remove();
+                }
+            }
+        });
+    }
+
+    function showToast(message, type = 'info') {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.className = 'toast ' + type;
+        toast.style.display = 'block';
+        
+        setTimeout(() => {
+            toast.style.display = 'none';
+        }, 3000);
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    
+    // Función para mostrar/ocultar indicador "más tareas"
+    function updateMoreTasksIndicators() {
+        document.querySelectorAll('.day-cell').forEach(day => {
+            const taskList = day.querySelector('.task-list');
+            const indicator = day.querySelector('.more-tasks-indicator');
+            
+            if (taskList && indicator) {
+                const tasks = taskList.querySelectorAll('.task-mini');
+                const taskHeight = 35; // Altura aproximada de cada tarea
+                const maxVisibleHeight = 60; // Máximo de task-list sin hover
+                const maxVisibleTasks = Math.floor(maxVisibleHeight / taskHeight);
+                
+                if (tasks.length > maxVisibleTasks) {
+                    indicator.style.display = 'block';
+                } else {
+                    indicator.style.display = 'none';
+                }
+            }
+        });
+    }
+    
+    // Ejecutar al cargar la página
+    document.addEventListener('DOMContentLoaded', function() {
+        updateMoreTasksIndicators();
+    });
+</script>
+{% endblock %}

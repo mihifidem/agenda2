@@ -1,0 +1,86 @@
+# ──────────────────────────────
+# Archivos de Python
+# ──────────────────────────────
+*.pyc
+*.pyo
+*.pyd
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Paquetes
+*.egg
+*.egg-info/
+dist/
+build/
+develop-eggs/
+.eggs/
+
+# ──────────────────────────────
+# Entornos virtuales
+# ──────────────────────────────
+venv/
+.env/
+.venv/
+env/
+ENV/
+
+# ──────────────────────────────
+# Django
+# ──────────────────────────────
+*.log
+*.pot
+*.pyc
+*.mo
+*.sqlite3
+db.sqlite3
+media/
+staticfiles/
+static/
+
+# Archivos de configuración sensibles
+.env
+*.env
+.env.*
+!.env.example
+settings/local.py
+settings/dev.py
+settings/test.py
+
+# Credenciales y claves
+*secret*
+*password*
+*token*
+*.key
+*.pem
+
+# ──────────────────────────────
+# VSCode / IDEs
+# ──────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ──────────────────────────────
+# Sistemas operativos
+# ──────────────────────────────
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Linux
+*~
+
+# ──────────────────────────────
+# Git
+# ──────────────────────────────
+.git/
+.gitignore~

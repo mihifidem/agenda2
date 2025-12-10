@@ -1,0 +1,222 @@
+{% extends 'base.html' %}
+
+{% block title %}Restaurar Backup - Agenda{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="form-container">
+        <!-- Page Header -->
+        <div class="page-header">
+            <h2>🔄 Restaurar desde Backup</h2>
+            <div class="header-actions">
+                <a href="{% url 'tasks:backup_dashboard' %}" class="btn btn-secondary">← Volver al Dashboard</a>
+            </div>
+        </div>
+
+        <!-- Advertencia Importante -->
+        <div class="warning-box">
+            <div class="warning-icon">⚠️</div>
+            <div class="warning-content">
+                <h3>¡Atención! Lee esto antes de continuar</h3>
+                <ul>
+                    <li><strong>Backup completo:</strong> Restaurará categorías, tareas, proyectos y contactos</li>
+                    <li><strong>Opción de reemplazo:</strong> Puedes elegir si eliminar datos existentes o agregar los del backup</li>
+                    <li><strong>Proceso irreversible:</strong> Si eliges reemplazar, los datos actuales se perderán</li>
+                    <li><strong>Recomendación:</strong> Crea un backup de tus datos actuales antes de restaurar</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Formulario de Restauración -->
+        <div class="auth-box" style="max-width: 800px;">
+            <h3 style="margin-top: 0;">Seleccionar archivo de backup</h3>
+            
+            <form method="post" enctype="multipart/form-data" class="standard-form">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label for="backup_file">Archivo de Backup (JSON):</label>
+                    <input 
+                        type="file" 
+                        id="backup_file" 
+                        name="backup_file" 
+                        class="form-control"
+                        accept=".json"
+                        required
+                        style="padding: 15px; border: 3px dashed #667eea; background-color: #f8f9fa; font-size: 1rem;"
+                    >
+                    <small class="form-text" style="color: #666; margin-top: 8px; display: block;">
+                        Seleccione un archivo de backup en formato JSON (agenda_backup_*.json)
+                    </small>
+                </div>
+
+                <div class="form-group" style="margin-top: 30px;">
+                    <div class="checkbox-container">
+                        <input 
+                            type="checkbox" 
+                            id="clear_existing" 
+                            name="clear_existing"
+                            style="width: 20px; height: 20px; margin-right: 10px; cursor: pointer;"
+                        >
+                        <label for="clear_existing" style="margin: 0; cursor: pointer; font-size: 1.05rem;">
+                            <strong style="color: #dc3545;">⚠️ Eliminar todos mis datos existentes antes de restaurar</strong>
+                        </label>
+                    </div>
+                    <small class="form-text" style="color: #666; margin-top: 10px; display: block; margin-left: 30px;">
+                        Si marcas esta opción, TODOS tus datos actuales serán eliminados y reemplazados por los del backup.
+                        <br>
+                        Si NO la marcas, los datos del backup se AGREGARÁN a tus datos existentes.
+                    </small>
+                </div>
+
+                <div style="background-color: #e3f2fd; padding: 20px; border-radius: 10px; margin: 30px 0; border-left: 4px solid #2196f3;">
+                    <h4 style="margin-top: 0; color: #1976d2;">📊 Formato del archivo de backup</h4>
+                    <p style="color: #37474f; margin: 10px 0; line-height: 1.6;">
+                        El archivo debe ser un JSON válido exportado desde esta aplicación con la estructura:
+                    </p>
+                    <pre style="background: white; padding: 15px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem;">{
+  "backup_info": { ... },
+  "categories": [ ... ],
+  "tasks": [ ... ],
+  "projects": [ ... ],
+  "contacts": [ ... ]
+}</pre>
+                </div>
+
+                <div class="form-actions" style="display: flex; gap: 15px; margin-top: 30px;">
+                    <button type="submit" class="btn btn-primary" style="flex: 2; padding: 15px; font-size: 1.1rem;">
+                        🔄 Restaurar Backup
+                    </button>
+                    <a href="{% url 'tasks:backup_dashboard' %}" class="btn btn-secondary" style="flex: 1; padding: 15px; font-size: 1.1rem; text-align: center;">
+                        Cancelar
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Información Adicional -->
+        <div class="info-cards-grid">
+            <div class="info-card">
+                <div class="info-card-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">✅</div>
+                <h4>Validación de Datos</h4>
+                <p>El sistema valida la estructura del archivo antes de restaurar para evitar errores.</p>
+            </div>
+
+            <div class="info-card">
+                <div class="info-card-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">📋</div>
+                <h4>Reporte Detallado</h4>
+                <p>Al finalizar verás cuántos elementos se restauraron y si hubo errores.</p>
+            </div>
+
+            <div class="info-card">
+                <div class="info-card-icon" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">🔐</div>
+                <h4>Seguridad</h4>
+                <p>Solo tú puedes restaurar backups en tu cuenta. Los datos están protegidos por usuario.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.warning-box {
+    background: linear-gradient(135deg, #fee140 0%, #fa709a 100%);
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 30px;
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    box-shadow: 0 4px 20px rgba(250, 112, 154, 0.3);
+}
+
+.warning-icon {
+    font-size: 3rem;
+    flex-shrink: 0;
+}
+
+.warning-content {
+    flex: 1;
+}
+
+.warning-content h3 {
+    margin: 0 0 15px 0;
+    color: white;
+    font-size: 1.3rem;
+}
+
+.warning-content ul {
+    margin: 0;
+    padding-left: 20px;
+    color: white;
+    line-height: 1.8;
+}
+
+.warning-content li {
+    margin-bottom: 8px;
+}
+
+.checkbox-container {
+    display: flex;
+    align-items: center;
+    padding: 15px;
+    background: #fff3cd;
+    border-radius: 8px;
+    border: 2px solid #ffc107;
+}
+
+.info-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    margin-top: 30px;
+}
+
+.info-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    transition: transform 0.3s ease;
+}
+
+.info-card:hover {
+    transform: translateY(-5px);
+}
+
+.info-card-icon {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 15px;
+    font-size: 2rem;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+}
+
+.info-card h4 {
+    margin: 0 0 10px 0;
+    color: #2c3e50;
+    font-size: 1.1rem;
+}
+
+.info-card p {
+    margin: 0;
+    color: #666;
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+@media (max-width: 768px) {
+    .warning-box {
+        flex-direction: column;
+    }
+    
+    .info-cards-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,221 @@
+{% extends 'base.html' %}
+
+{% block title %}Tareas - Agenda Project{% endblock %}
+
+{% block content %}
+<div class="tasks-container">
+    <div class="page-header">
+        <h2>Mis Tareas</h2>
+        <div class="header-actions">
+            <a href="{% url 'tasks:import_tasks_excel' %}" class="btn btn-info">📥 Importar</a>
+            <a href="{% url 'tasks:export_tasks_excel' %}" class="btn btn-info">📤 Exportar</a>
+            <a href="{% url 'tasks:category_list' %}" class="btn btn-secondary">Gestionar Categorías</a>
+            <a href="{% url 'tasks:task_create' %}" class="btn btn-primary">+ Nueva Tarea</a>
+        </div>
+    </div>
+
+    <!-- Sección de Filtros -->
+    <div class="filters-section">
+        <h3>🔍 Filtros de Búsqueda</h3>
+        <form method="get" class="filters-form">
+            <!-- Búsqueda por texto -->
+            <div class="form-group filter-field">
+                <label><span class="filter-icon">🔍</span> Buscar:</label>
+                <input type="text" name="q" class="form-control" placeholder="Título, descripción..." value="{{ search_query|default:'' }}">
+            </div>
+
+            <!-- Filtro por categoría -->
+            <div class="form-group filter-field">
+                <label><span class="filter-icon">🏷️</span> Categoría:</label>
+                <select name="category" class="form-control">
+                    <option value="">Todas las categorías</option>
+                    {% for category in categories %}
+                        <option value="{{ category.id }}" {% if category_filter == category.id|stringformat:"s" %}selected{% endif %}>
+                            {{ category.short_code }} - {{ category.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Filtro por estado -->
+            <div class="form-group filter-field">
+                <label><span class="filter-icon">📊</span> Estado:</label>
+                <select name="status" class="form-control">
+                    <option value="">Todos los estados</option>
+                    <option value="pending" {% if status_filter == "pending" %}selected{% endif %}>⏳ Pendiente</option>
+                    <option value="in_progress" {% if status_filter == "in_progress" %}selected{% endif %}>🔄 En Progreso</option>
+                    <option value="completed" {% if status_filter == "completed" %}selected{% endif %}>✅ Completada</option>
+                    <option value="cancelled" {% if status_filter == "cancelled" %}selected{% endif %}>❌ Cancelada</option>
+                    <option value="overdue" {% if status_filter == "overdue" %}selected{% endif %}>🚨 Vencida</option>
+                </select>
+            </div>
+
+            <!-- Filtro por prioridad -->
+            <div class="form-group filter-field">
+                <label><span class="filter-icon">⚡</span> Prioridad:</label>
+                <select name="priority" class="form-control">
+                    <option value="">Todas las prioridades</option>
+                    <option value="urgent" {% if priority_filter == "urgent" %}selected{% endif %}>🔴 Urgente</option>
+                    <option value="high" {% if priority_filter == "high" %}selected{% endif %}>🟠 Alta</option>
+                    <option value="medium" {% if priority_filter == "medium" %}selected{% endif %}>🟡 Media</option>
+                    <option value="low" {% if priority_filter == "low" %}selected{% endif %}>🟢 Baja</option>
+                </select>
+            </div>
+
+            <!-- Filtro por fecha desde -->
+            <div class="form-group filter-field">
+                <label><span class="filter-icon">📅</span> Desde:</label>
+                <input type="date" name="date_from" class="form-control" value="{{ date_from|default:'' }}">
+            </div>
+
+            <!-- Filtro por fecha hasta -->
+            <div class="form-group filter-field">
+                <label><span class="filter-icon">🏁</span> Hasta:</label>
+                <input type="date" name="date_to" class="form-control" value="{{ date_to|default:'' }}">
+            </div>
+
+            <!-- Botones de acción -->
+            <div class="form-group filter-actions">
+                <button type="submit" class="btn btn-primary btn-filter">
+                    <span class="btn-icon">🔎</span> Filtrar
+                </button>
+                {% if category_filter or status_filter or priority_filter or date_from or date_to or search_query %}
+                    <a href="{% url 'tasks:task_list' %}" class="btn btn-secondary btn-clear">
+                        <span class="btn-icon">✖️</span> Limpiar
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+
+        <!-- Mostrar filtros activos -->
+        {% if category_filter or status_filter or priority_filter or date_from or date_to or search_query %}
+            <div class="active-filters-container">
+                <strong class="active-filters-title">✓ Filtros activos:</strong>
+                <div class="active-filters-tags">
+                    {% if search_query %}
+                        <span class="filter-tag">🔍 "{{ search_query }}"</span>
+                    {% endif %}
+                    {% if category_filter %}
+                        {% for cat in categories %}
+                            {% if cat.id|stringformat:"s" == category_filter %}
+                                <span class="filter-tag">🏷️ {{ cat.name }}</span>
+                            {% endif %}
+                        {% endfor %}
+                    {% endif %}
+                    {% if status_filter %}
+                        <span class="filter-tag">📊 {{ status_filter }}</span>
+                    {% endif %}
+                    {% if priority_filter %}
+                        <span class="filter-tag">⚡ {{ priority_filter }}</span>
+                    {% endif %}
+                    {% if date_from %}
+                        <span class="filter-tag">📅 Desde: {{ date_from }}</span>
+                    {% endif %}
+                    {% if date_to %}
+                        <span class="filter-tag">📅 Hasta: {{ date_to }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Resumen de tareas -->
+    <div class="summary-cards">
+        <a href="{% url 'tasks:task_list' %}" class="summary-card summary-total" style="text-decoration: none;">
+            <div class="summary-number">{{ summary.total }}</div>
+            <div class="summary-label">Total</div>
+        </a>
+        <a href="{% url 'tasks:task_list' %}?status=pending" class="summary-card summary-pending" style="text-decoration: none;">
+            <div class="summary-number">{{ summary.pending }}</div>
+            <div class="summary-label">Pendientes</div>
+        </a>
+        <a href="{% url 'tasks:task_list' %}?status=in_progress" class="summary-card summary-in-progress" style="text-decoration: none;">
+            <div class="summary-number">{{ summary.in_progress }}</div>
+            <div class="summary-label">En Progreso</div>
+        </a>
+        <a href="{% url 'tasks:task_list' %}?status=completed" class="summary-card summary-completed" style="text-decoration: none;">
+            <div class="summary-number">{{ summary.completed }}</div>
+            <div class="summary-label">Completadas</div>
+        </a>
+        <a href="{% url 'tasks:task_list' %}?status=overdue" class="summary-card summary-overdue" style="text-decoration: none;">
+            <div class="summary-number">{{ summary.overdue }}</div>
+            <div class="summary-label">Vencidas</div>
+        </a>
+    </div>
+
+    {% if tasks %}
+        <div class="tasks-list-compact">
+            {% for task in tasks %}
+                <a href="{% url 'tasks:task_detail' task.pk %}" class="task-list-card {{ task.get_status_display_class }}" style="text-decoration: none;">
+                    <div class="task-list-row">
+                        <!-- ID de la tarea -->
+                        <div class="task-list-id">
+                            <span class="task-id-badge">#{{ task.pk }}</span>
+                        </div>
+                        
+                        <!-- Fecha inicio -->
+                        <div class="task-list-date">
+                            {% if task.start_datetime %}
+                                <div class="date-label">Inicio</div>
+                                <div class="date-value">📅 {{ task.start_datetime|date:"d/m/Y" }}</div>
+                                <div class="time-value">⏰ {{ task.start_datetime|date:"H:i" }}</div>
+                            {% else %}
+                                <div class="date-label">Sin inicio</div>
+                                <div class="date-value">--/--/----</div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Fecha fin -->
+                        <div class="task-list-date">
+                            {% if task.end_datetime %}
+                                <div class="date-label">Fin</div>
+                                <div class="date-value">🏁 {{ task.end_datetime|date:"d/m/Y" }}</div>
+                                <div class="time-value">⏰ {{ task.end_datetime|date:"H:i" }}</div>
+                                {% if task.is_overdue %}
+                                    <span class="overdue-badge-mini">¡Vencida!</span>
+                                {% endif %}
+                            {% else %}
+                                <div class="date-label">Sin fin</div>
+                                <div class="date-value">--/--/----</div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Estado -->
+                        <div class="task-list-status">
+                            <span class="status-badge-mini {{ task.get_status_display_class }}">
+                                {{ task.get_status_display }}
+                            </span>
+                        </div>
+                        
+                        <!-- Prioridad -->
+                        <div class="task-list-priority">
+                            <span class="priority-icon-large">
+                                {% if task.priority == "urgent" %}🔴
+                                {% elif task.priority == "high" %}🟠
+                                {% elif task.priority == "medium" %}🟡
+                                {% else %}🟢{% endif %}
+                            </span>
+                            <span class="priority-text-mini">{{ task.get_priority_display }}</span>
+                        </div>
+                        
+                        <!-- Título y categoría -->
+                        <div class="task-list-title">
+                            <h4>{{ task.title }}</h4>
+                            {% if task.category %}
+                                <span class="category-badge-list" style="background-color: {{ task.category.color }};">
+                                    {{ task.category.short_code }}
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <p>No tienes tareas creadas.</p>
+            <a href="{% url 'tasks:task_create' %}" class="btn btn-primary">Crear Primera Tarea</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

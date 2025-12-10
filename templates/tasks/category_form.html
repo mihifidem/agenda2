@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ action }} Categoría - Agenda Project{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="form-box">
+        <h2>{{ action }} Categoría</h2>
+        
+        <form method="post" class="standard-form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="{{ form.name.id_for_label }}">{{ form.name.label }}:</label>
+                {{ form.name }}
+                {% if form.name.errors %}
+                    <div class="error-message">{{ form.name.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.short_code.id_for_label }}">{{ form.short_code.label }}:</label>
+                {{ form.short_code }}
+                {% if form.short_code.errors %}
+                    <div class="error-message">{{ form.short_code.errors }}</div>
+                {% endif %}
+                <small class="form-text">Código único de hasta 10 caracteres</small>
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.color.id_for_label }}">{{ form.color.label }}:</label>
+                {{ form.color }}
+                {% if form.color.errors %}
+                    <div class="error-message">{{ form.color.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.description.id_for_label }}">{{ form.description.label }}:</label>
+                {{ form.description }}
+                {% if form.description.errors %}
+                    <div class="error-message">{{ form.description.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">{{ action }}</button>
+                <a href="{% url 'tasks:category_list' %}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

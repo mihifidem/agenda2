@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Programar Tarea - {{ project_task.title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="form-container">
+        <div class="categories-container">
+            <div class="page-header">
+                <h2>📅 Programar Tarea en Calendario</h2>
+                <div class="header-actions">
+                    <a href="{% url 'tasks:project_detail' project.pk %}" class="btn btn-secondary">← Volver</a>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <h3>📝 {{ project_task.title }}</h3>
+                <p><strong>Proyecto:</strong> {{ project.name }}</p>
+                {% if project_task.description %}
+                <p><strong>Descripción:</strong> {{ project_task.description }}</p>
+                {% endif %}
+            </div>
+
+            <form method="post" class="standard-form">
+                {% csrf_token %}
+                
+                {% if form.non_field_errors %}
+                    <div class="alert alert-error">{{ form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="form-group">
+                    <label>Categoría</label>
+                    {{ form.category }}
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Fecha y Hora de Inicio *</label>
+                        {{ form.start_datetime }}
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha y Hora de Fin *</label>
+                        {{ form.end_datetime }}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Notas Adicionales</label>
+                    {{ form.notes }}
+                </div>
+
+                <div class="form-group">
+                    <label>Contactos Relacionados</label>
+                    {{ form.contacts }}
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">📅 Programar en Calendario</button>
+                    <a href="{% url 'tasks:project_detail' project.pk %}" class="btn btn-secondary">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.info-box {
+    background: #e3f2fd;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    border-left: 4px solid #2196f3;
+}
+.info-box h3 {
+    margin-top: 0;
+    color: #1976d2;
+}
+</style>
+{% endblock %}

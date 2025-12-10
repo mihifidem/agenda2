@@ -1,0 +1,302 @@
+{% extends 'base.html' %}
+
+{% block title %}Proyectos - Agenda{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="tasks-container">
+        <!-- Page Header -->
+        <div class="page-header">
+            <h2>📁 Mis Proyectos</h2>
+            <div class="header-actions">
+                <a href="{% url 'tasks:project_create' %}" class="btn btn-primary">+ Nuevo Proyecto</a>
+            </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="summary-cards">
+            <div class="summary-card summary-total">
+                <span class="summary-number">{{ total_projects }}</span>
+                <span class="summary-label">Total</span>
+            </div>
+            <div class="summary-card summary-pending">
+                <span class="summary-number">{{ planning_projects }}</span>
+                <span class="summary-label">Planificación</span>
+            </div>
+            <div class="summary-card summary-in-progress">
+                <span class="summary-number">{{ active_projects }}</span>
+                <span class="summary-label">Activos</span>
+            </div>
+            <div class="summary-card summary-completed">
+                <span class="summary-number">{{ completed_projects }}</span>
+                <span class="summary-label">Completados</span>
+            </div>
+        </div>
+
+        <!-- Projects List -->
+        {% if projects %}
+            <div class="projects-grid">
+                {% for project in projects %}
+                <div class="project-card status-{{ project.status }} priority-{{ project.priority }}">
+                    <div class="project-card-header">
+                        <div class="project-header-top">
+                            <h3>
+                                <a href="{% url 'tasks:project_detail' project.pk %}">{{ project.name }}</a>
+                            </h3>
+                            <div class="project-badges">
+                                <span class="status-badge-mini status-{{ project.status }}">
+                                    {% if project.status == 'planning' %}📋 Planificación
+                                    {% elif project.status == 'active' %}🚀 Activo
+                                    {% elif project.status == 'on_hold' %}⏸️ En Pausa
+                                    {% elif project.status == 'completed' %}✅ Completado
+                                    {% elif project.status == 'cancelled' %}❌ Cancelado
+                                    {% endif %}
+                                </span>
+                                <span class="priority-badge-mini priority-{{ project.priority }}">
+                                    {% if project.priority == 'low' %}🟢 Baja
+                                    {% elif project.priority == 'medium' %}🟡 Media
+                                    {% elif project.priority == 'high' %}🟠 Alta
+                                    {% elif project.priority == 'urgent' %}🔴 Urgente
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if project.description %}
+                    <div class="project-description">
+                        <p>{{ project.description|truncatewords:30 }}</p>
+                    </div>
+                    {% endif %}
+
+                    <div class="project-stats">
+                        <div class="stat-row">
+                            <span class="stat-label">📊 Progreso:</span>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar" style="width: {{ project.get_progress_percentage }}%"></div>
+                                <span class="progress-text">{{ project.get_progress_percentage }}%</span>
+                            </div>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label">📝 Tareas:</span>
+                            <span class="stat-value">
+                                {{ project.get_total_tasks_count }} total 
+                                ({{ project.get_pending_tasks_count }} pendientes, 
+                                {{ project.get_completed_tasks_count }} completadas)
+                            </span>
+                        </div>
+                        {% if project.start_date or project.end_date %}
+                        <div class="stat-row">
+                            <span class="stat-label">📅 Fechas:</span>
+                            <span class="stat-value">
+                                {% if project.start_date %}{{ project.start_date|date:"d/m/Y" }}{% else %}-{% endif %}
+                                →
+                                {% if project.end_date %}{{ project.end_date|date:"d/m/Y" }}{% else %}-{% endif %}
+                            </span>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="project-actions">
+                        <a href="{% url 'tasks:project_detail' project.pk %}" class="btn btn-sm btn-primary">Ver Detalles</a>
+                        <a href="{% url 'tasks:project_update' project.pk %}" class="btn btn-sm btn-info">Editar</a>
+                        <a href="{% url 'tasks:project_delete' project.pk %}" class="btn btn-sm btn-danger">Eliminar</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <p>📁 No tienes proyectos todavía</p>
+                <a href="{% url 'tasks:project_create' %}" class="btn btn-primary">Crear mi primer proyecto</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.projects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+    gap: 20px;
+    margin-top: 30px;
+}
+
+.project-card {
+    background: white;
+    border: 1px solid #e9ecef;
+    border-left: 4px solid #3498db;
+    border-radius: 8px;
+    padding: 20px;
+    transition: all 0.3s ease;
+}
+
+.project-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.project-card.status-active {
+    border-left-color: #17a2b8;
+    background-color: #f9feff;
+}
+
+.project-card.status-planning {
+    border-left-color: #ffc107;
+    background-color: #fffef9;
+}
+
+.project-card.status-completed {
+    border-left-color: #28a745;
+    background-color: #f9fefb;
+}
+
+.project-card.status-on_hold {
+    border-left-color: #fd7e14;
+    background-color: #fff9f5;
+}
+
+.project-card-header {
+    margin-bottom: 15px;
+}
+
+.project-header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 15px;
+    margin-bottom: 10px;
+}
+
+.project-card h3 {
+    margin: 0;
+    font-size: 1.3rem;
+}
+
+.project-card h3 a {
+    color: #2c3e50;
+    text-decoration: none;
+}
+
+.project-card h3 a:hover {
+    color: #3498db;
+}
+
+.project-badges {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    align-items: flex-end;
+}
+
+.project-description {
+    color: #666;
+    margin-bottom: 15px;
+    line-height: 1.5;
+}
+
+.project-stats {
+    background-color: #f8f9fa;
+    padding: 15px;
+    border-radius: 6px;
+    margin-bottom: 15px;
+}
+
+.stat-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.stat-row:last-child {
+    margin-bottom: 0;
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #666;
+    min-width: 100px;
+}
+
+.stat-value {
+    color: #2c3e50;
+    font-size: 0.9rem;
+}
+
+.progress-bar-container {
+    flex: 1;
+    height: 24px;
+    background-color: #e9ecef;
+    border-radius: 12px;
+    position: relative;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+    border-radius: 12px;
+    transition: width 0.3s ease;
+}
+
+.progress-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 0.8rem;
+    font-weight: bold;
+    color: #2c3e50;
+}
+
+.project-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+}
+
+.priority-badge-mini {
+    padding: 4px 10px;
+    border-radius: 15px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.priority-badge-mini.priority-low {
+    background-color: #d4edda;
+    color: #155724;
+}
+
+.priority-badge-mini.priority-medium {
+    background-color: #fff3cd;
+    color: #856404;
+}
+
+.priority-badge-mini.priority-high {
+    background-color: #ffe5d0;
+    color: #8a4100;
+}
+
+.priority-badge-mini.priority-urgent {
+    background-color: #f8d7da;
+    color: #721c24;
+}
+
+@media (max-width: 768px) {
+    .projects-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .project-header-top {
+        flex-direction: column;
+    }
+    
+    .project-badges {
+        align-items: flex-start;
+    }
+}
+</style>
+{% endblock %}

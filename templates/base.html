@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Agenda Project{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="container">
+                <h1>Agenda Project</h1>
+                <ul class="nav-menu">
+                    {% if user.is_authenticated %}
+                        <li><a href="{% url 'home' %}">🏠 Inicio</a></li>
+                        <li><a href="{% url 'tasks:assistant_dashboard' %}">🤖 Asistente</a></li>
+                        <li><a href="{% url 'tasks:task_list' %}">📋 Tareas</a></li>
+                        <li><a href="{% url 'tasks:tasks_by_day' %}">📆 Hoy</a></li>
+                        <li><a href="{% url 'tasks:project_list' %}">📁 Proyectos</a></li>
+                        <li><a href="{% url 'contacts:contact_list' %}">📇 Contactos</a></li>
+                        <li><a href="{% url 'tasks:calendar_month' %}">📅 Calendario</a></li>
+                        <li><a href="{% url 'tasks:backup_dashboard' %}">💾 Backup</a></li>
+                        <li><span>Hola, {{ user.username }}</span></li>
+                        <li><a href="{% url 'accounts:logout' %}">Cerrar Sesión</a></li>
+                    {% else %}
+                        <li><a href="{% url 'accounts:login' %}">Iniciar Sesión</a></li>
+                        <li><a href="{% url 'accounts:register' %}">Registrarse</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <div class="container">
+            {% if messages %}
+                <div class="messages">
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            {% block content %}
+            {% endblock %}
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2025 Agenda Project. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
